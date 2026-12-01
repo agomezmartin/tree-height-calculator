@@ -281,3 +281,7 @@ Los tests usan el ejecutor integrado `node:test` y mocks de la API GPS y almacen
 - El diseño se adapta a móvil, tablet y escritorio.
 - Los resultados tienen contraste suficiente y se leen claramente.
 - El formulario y la tabla mantienen un flujo simple para uso en campo.
+
+## License
+
+El código y la documentación originales de este proyecto se distribuyen bajo la licencia [MIT](./LICENSE). Esta licencia no sustituye ni amplía los derechos sobre recursos de terceros: el catálogo de especies MITECO, las bibliotecas externas y los datos o imágenes de los proveedores cartográficos conservan sus propios avisos y condiciones. Revisa especialmente las condiciones de uso y redistribución del catálogo y de los servicios de mapas.
