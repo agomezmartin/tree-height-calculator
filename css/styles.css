@@ -127,8 +127,17 @@ button {
 
 h1 {
   margin: 0;
-  font-size: clamp(1.8rem, 2.5vw, 2.5rem);
+  font-size: clamp(1.45rem, 5vw, 2.5rem);
   line-height: 1.15;
+}
+
+.app-intro {
+  max-width: 1200px;
+  margin: 0 auto 0.75rem;
+  padding: 0 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 .app-shell {
@@ -627,6 +636,7 @@ tbody tr:hover {
 
 @media (max-width: 560px) {
   .app-header,
+  .app-intro,
   .app-shell,
   .table-panel {
     padding-left: 0.75rem;
@@ -635,6 +645,10 @@ tbody tr:hover {
 
   .app-header {
     align-items: flex-start;
+  }
+
+  .app-header > div {
+    min-width: 0;
   }
 
   .panel {

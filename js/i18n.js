@@ -116,7 +116,8 @@ export function createI18n({
   let language = getInitialLanguage({ navigatorObject, storage });
 
   function translate(key, parameters = {}) {
-    const value = dictionarySet[language]?.[key] ?? dictionarySet.es?.[key];
+    const value = [dictionarySet[language]?.[key], dictionarySet.es?.[key]]
+      .find((candidate) => typeof candidate === 'string' && candidate.trim() !== '');
     if (value === undefined) {
       if (documentObject?.documentElement?.dataset.i18nDebug === 'true') {
         console.warn(`Missing translation key: ${key}`);
@@ -139,9 +140,16 @@ export function createI18n({
     if (!root) return;
     root.documentElement?.setAttribute('lang', language);
     const title = root.querySelector('title[data-i18n]');
-    if (title) title.textContent = translate(title.dataset.i18n);
-    const description = root.querySelector('meta[name="description"][data-i18n-content]');
-    if (description) description.content = translate(description.dataset.i18nContent);
+    if (title) {
+      const value = translate(title.dataset.i18n);
+      if (value !== title.dataset.i18n) title.textContent = value;
+    }
+    for (const element of root.querySelectorAll('[data-i18n-content]')) {
+      const value = translate(element.dataset.i18nContent);
+      if (value !== element.dataset.i18nContent) {
+        element.setAttribute('content', value);
+      }
+    }
 
     for (const element of root.querySelectorAll('[data-i18n]')) {
       if (element !== title) element.textContent = translate(element.dataset.i18n);

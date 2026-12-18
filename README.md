@@ -1,17 +1,17 @@
-# Calculadora de altura de árboles
+# Inventario de arbolado
 
-Una pequeña aplicación web para calcular la altura de un árbol a partir de mediciones tomadas con un clinómetro, sin necesidad de backend ni base de datos.
+Aplicación web de campo para recoger y registrar datos de inventarios de arboricultura, sin backend ni base de datos. Incluye la medición de altura con clinómetro y permite consultar y exportar los registros para su uso posterior.
 
 ## Qué hace la aplicación
 
-- Permite introducir datos de campo: nombre del árbol, fecha, observaciones, distancia, lectura del clinómetro, pendiente del terreno y altura del instrumento.
+- Registra especies y nombres científicos, coordenadas GPS, tipo de arbolado, estado fitosanitario y edad ontogénica.
+- Permite medir el diámetro de cada tronco a 1,30 m (DAP), incluidos árboles multitronco.
+- Calcula la altura de los árboles mediante clinómetro o permite guardar una altura conocida.
+- Muestra las mediciones y sus datos asociados en una parrilla editable.
+- Exporta los registros a Excel para su revisión y uso posterior en herramientas SIG como QGIS; no existe integración directa con QGIS.
+- Permite introducir datos de campo: identificación del árbol, fecha, observaciones, distancia, pendiente del terreno y altura del instrumento.
 - Admite dos métodos de distancia: distancia horizontal o distancia medida sobre el terreno.
-- Calcula la altura estimada del árbol usando una formulación geométrica clara y separada por fases.
 - Guarda mediciones localmente con `localStorage` para editar o revisar datos sin depender de un servidor.
-- Permite registrar opcionalmente la edad ontogénica del árbol: Joven, Adulto, Maduro o Senescente.
-- Permite registrar opcionalmente el estado fitosanitario de cada árbol: Bueno, Aceptable, Deficiente o Crítico.
-- Permite registrar el DAP de cada tronco a 1,30 m de altura en centímetros, incluidos árboles multitronco.
-- Exporta los registros a Excel con archivos `.xlsx` para auditoría posterior.
 - Captura opcionalmente las coordenadas GPS de cada árbol y las incluye en la exportación; permite elegir mapa estándar, satélite o topográfico y seleccionar la ubicación con un clic o ajustando el marcador.
 - Está pensada para funcionar en escritorio, tablet y móvil.
 - Incluye una firma discreta con enlace al perfil del desarrollador.
@@ -108,11 +108,11 @@ La geolocalización necesita HTTPS en el móvil. Para evitar publicar una rama e
 
 ### Vista previa al compartir
 
-La página pública de este repositorio-proyecto es `https://agomezmartin.github.io/tree-height-calculator/`. Los metadatos de Open Graph y Twitter están en el HTML inicial de [index.html](./index.html), con esa URL canónica y la ruta absoluta HTTPS de la imagen bajo `/tree-height-calculator/`. El workflow publica la raíz del repositorio sin compilación, por lo que [assets/social-preview.png](./assets/social-preview.png) se incluye directamente en el artefacto. El SVG fuente editable está en [assets/social-preview.svg](./assets/social-preview.svg); ambos archivos tienen una composición de 1200 × 630 píxeles.
+La página pública de este repositorio-proyecto es `https://agomezmartin.github.io/tree-height-calculator/`. Las URL canónica y de la imagen social se mantienen estables para GitHub Pages. El workflow publica la raíz del repositorio sin compilación, por lo que [assets/social-preview.png](./assets/social-preview.png) se incluye directamente en el artefacto. El SVG fuente editable está en [assets/social-preview.svg](./assets/social-preview.svg); ambos archivos tienen una composición de 1200 × 630 píxeles y no incluyen texto dependiente del idioma.
 
-Para cambiar la tarjeta, actualiza el título y la descripción de `index.html` (incluidos `og:title`, `og:description`, `twitter:title` y `twitter:description`) y mantén sincronizados `og:url`, `rel="canonical"` y las URLs de imagen. Edita el SVG para modificar el gráfico y vuelve a exportarlo como PNG de 1200 × 630 en `assets/social-preview.png`; por ejemplo, con Inkscape: `inkscape assets/social-preview.svg --export-filename=assets/social-preview.png --export-width=1200 --export-height=630`. Ejecuta `npm test` para comprobar los metadatos, las rutas del subdirectorio, la existencia y las dimensiones de la imagen. No hay un paso de compilación de producción separado.
+Los textos SEO se traducen en `locales/<idioma>.js` mediante las claves `app.title`, `app.description`, `seo.socialImageAlt` y `seo.ogLocale`; no escribas valores traducibles en el HTML. El selector de idioma actualiza el título, la descripción, Open Graph, Twitter Cards y `html lang`. Ejecuta `npm test` para comprobar las traducciones, las URL y la imagen. No hay un paso de compilación de producción separado.
 
-Los metadatos estáticos están en español porque los rastreadores suelen leer el HTML sin ejecutar JavaScript. La aplicación puede traducir el título y la descripción normales en el navegador, pero la vista previa social seguirá usando el español estático en todos los idiomas.
+La aplicación tiene una única ruta pública: el idioma se detecta en el navegador o se recupera del almacenamiento local, no de la URL. Por eso conserva una única URL canonical y no publica etiquetas `hreflang` ni locales alternativos: no existen páginas lingüísticas independientes a las que puedan apuntar. El HTML proporciona metadatos completos en español desde el inicio; si JavaScript se ejecuta, el sistema de internacionalización los actualiza al idioma activo. Si JavaScript no se ejecuta, siguen disponibles los metadatos base en español. Esto no equivale al prerenderizado: los rastreadores que no ejecutan JavaScript solo reciben la versión base, no las seis versiones lingüísticas.
 
 Después de publicar, comprueba la URL en [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) o [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/); en otros servicios, vuelve a compartir la URL pública tras verificar que la imagen HTTPS ya se puede abrir. WhatsApp, Telegram y otras plataformas pueden conservar las tarjetas en caché, así que el cambio puede tardar o requerir volver a solicitar la inspección. Las pruebas locales no confirman cómo cada plataforma presenta la tarjeta en producción.
 

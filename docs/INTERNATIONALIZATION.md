@@ -6,4 +6,18 @@ The browser UI supports Spanish (`es`), English (`en`), Catalan (`ca`), Basque (
 
 Keep calculation method values (`horizontal` and `slope`), saved numeric values, ISO dates, and GPS coordinates language-independent. Translate their labels only when displaying them, including in the Excel export. When adding a visible UI string, add it to every supported locale dictionary and mark its HTML element with the appropriate `data-i18n`, `data-i18n-placeholder`, `data-i18n-aria-label`, or `data-i18n-content` attribute.
 
+The application identity and field-tools introduction use `app.title`, `app.description`, `app.eyebrow`, and `app.intro` in all six dictionaries.
+
+## SEO metadata
+
+SEO copy belongs in the existing `locales/<language>.js` dictionaries. Reuse `app.title` and `app.description` for the document title, description, Open Graph title/description/site name, and Twitter title/description. `seo.socialImageAlt` localizes the image alternative text. `seo.ogLocale` contains the Open Graph locale identifier (a technical code, not prose); Valencian uses `ca_ES` because Open Graph locale identifiers do not represent the app's `ca-val` variant. Do not copy translated values into `index.html`, JavaScript, or the social image.
+
+Mark translatable meta `content` values with `data-i18n-content`. `applyTranslations()` updates every such element together with `<title>` and the root `lang`; use the existing dictionary validation and SEO tests when adding metadata. Dictionary validation requires every supported language to provide every key. Missing keys are returned as keys, not silently replaced with Spanish text. Keep technical values such as `og:type`, image dimensions, canonical, `og:url`, and image URLs stable rather than translating them.
+
+There is one public root URL, not a separate URL for each language. The canonical and `og:url` therefore remain the same for all languages. Do not add `hreflang` or `og:locale:alternate` unless independently addressable localized pages are introduced. There is no JSON-LD or keywords metadata at present.
+
+The HTML contains complete Spanish SEO fallbacks (`<title>`, description, Open Graph, and Twitter). Their literal values are deliberately duplicated from the Spanish dictionary because crawlers and social preview services may read the source without executing JavaScript. The SEO tests compare every base value with `locales/es.js`; update both the key and its test expectation when changing the Spanish copy. Keep the matching `data-i18n-content` attributes so the existing i18n system replaces each fallback with the active language after initialization.
+
+If a localized key is missing or empty, `translate()` uses that key's Spanish dictionary value. If neither dictionary contains it, the metadata updater leaves the existing HTML value intact rather than writing an empty value or the untranslated key. The normal dictionaries are validated for matching, non-empty keys at module load. If JavaScript is disabled or fails before applying translations, the Spanish HTML fallback remains intact. This is not equivalent to pre-rendering: crawlers that do not execute JavaScript receive only the Spanish base metadata, not six indexable language versions.
+
 Run `npm test` to check dictionary integrity and UI, GPS, storage, and export behavior.

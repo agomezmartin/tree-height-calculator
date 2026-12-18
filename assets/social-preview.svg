@@ -23,7 +23,7 @@
     <circle cx="790" cy="500" r="9"/>
     <circle cx="1050" cy="145" r="9"/>
   </g>
-  <g aria-label="Tree and clinometer illustration">
+  <g>
     <path d="M922 500h61l-10-170h-42z" fill="#b27b4f"/>
     <path d="m953 70 83 120h-48l91 112h-58l90 111H819l88-111h-60l92-112h-48z" fill="url(#canopy)"/>
     <path d="m945 240-67-38m81 119 87-57m-102 5-90-50" fill="none" stroke="#d8ebce" stroke-width="11" stroke-linecap="round" opacity=".55"/>
@@ -38,15 +38,12 @@
     <path d="M795 492 807 481l8 19z"/>
   </g>
 
-  <g font-family="Arial, Helvetica, sans-serif">
-    <text x="82" y="128" fill="#c5dfc0" font-size="22" font-weight="700" letter-spacing="4">HERRAMIENTA DE CAMPO</text>
-    <text x="78" y="235" fill="#fff" font-size="68" font-weight="700">Altura de</text>
-    <text x="78" y="315" fill="#fff" font-size="68" font-weight="700">árboles</text>
-    <path d="M82 355h90" stroke="#badaaa" stroke-width="7" stroke-linecap="round"/>
-    <text x="82" y="410" fill="#e2eee0" font-size="27">Calcula con clinómetro o registra</text>
-    <text x="82" y="450" fill="#e2eee0" font-size="27">una altura conocida.</text>
-    <rect x="82" y="500" width="365" height="56" rx="28" fill="#ffffff" opacity=".12"/>
-    <circle cx="111" cy="528" r="7" fill="#c1dda9"/>
-    <text x="132" y="537" fill="#eef5e9" font-size="19" font-weight="600">MEDICIÓN ARBORÍCOLA</text>
+  <g transform="translate(82 174)">
+    <rect width="410" height="282" rx="24" fill="#ffffff" opacity=".1" stroke="#d3e8cf" stroke-width="3"/>
+    <path d="m42 68 16 16 29-34m39 12h232" fill="none" stroke="#c1dda9" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="62" cy="142" r="12" fill="#c1dda9"/>
+    <path d="M126 142h204" stroke="#eef5e9" stroke-width="10" stroke-linecap="round" opacity=".82"/>
+    <circle cx="62" cy="216" r="12" fill="#c1dda9"/>
+    <path d="M126 216h164" stroke="#eef5e9" stroke-width="10" stroke-linecap="round" opacity=".82"/>
   </g>
 </svg>

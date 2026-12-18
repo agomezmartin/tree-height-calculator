@@ -1,7 +1,10 @@
 export const entries = [
-  ['app.title', 'Calculadora d’alçària dels arbres'],
-  ['app.description', 'Calcula l’alçària dels arbres a partir de mesures amb clinòmetre.'],
-  ['app.eyebrow', 'Mesura amb clinòmetre'],
+  ['app.title', 'Inventari d’arbrat'],
+  ['app.description', 'Eines de camp per a inventaris d’arbrat: mesura alçàries amb clinòmetre, registra espècies, GPS, diàmetres i estat, i exporta les dades a Excel.'],
+  ['app.eyebrow', 'Eines de camp per a l’arboricultura'],
+  ['app.intro', 'Registra espècies i noms científics, GPS, DAP a 1,30 m per tronc, tipus, estat fitosanitari i edat. Mesura alçàries amb clinòmetre, consulta la graella i exporta les dades a Excel per fer-les servir en SIG com QGIS.'],
+  ['seo.ogLocale', 'ca_ES'],
+  ['seo.socialImageAlt', 'Arbre amb clinòmetre i marques de mesura, com a eina per als inventaris d’arbrat.'],
   ['common.notAvailable', '—'],
   ['language.label', 'Idioma'],
   ['language.spanish', 'Español'],
@@ -209,5 +212,5 @@ export const entries = [
   ['footer.developer', 'Desenvolupat per'],
   ['footer.developerName', 'agomezmartin'],
   ['footer.mark', 'AG'],
-  ['footer.appName', 'Calculadora d’alçària dels arbres'],
+  ['footer.appName', 'Inventari d’arbrat'],
 ];

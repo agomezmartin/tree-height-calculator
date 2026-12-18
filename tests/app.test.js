@@ -26,6 +26,17 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
   try {
     await import(`../js/app.js?integration=${Date.now()}`);
     const { document } = dom.window;
+    assert.equal(document.documentElement.lang, 'es');
+    assert.equal(document.querySelector('h1').textContent, 'Inventario de arbolado');
+    assert.equal(document.querySelector('.eyebrow').textContent, 'Herramientas de campo para arboricultura');
+    assert.match(document.querySelector('.app-intro').textContent, /clinómetro/);
+    assert.match(document.querySelector('.app-intro').textContent, /QGIS/);
+    assert.equal(document.title, 'Inventario de arbolado');
+    assert.equal(document.querySelector('meta[name="description"]').content,
+      'Herramientas de campo para inventarios de arbolado: mide alturas con clinómetro, registra especies, GPS, diámetros y estado, y exporta a Excel.');
+    assert.equal(document.querySelector('meta[property="og:title"]').content, document.title);
+    assert.equal(document.querySelector('meta[name="twitter:description"]').content,
+      document.querySelector('meta[name="description"]').content);
     document.getElementById('exportButton').click();
     assert.equal(
       document.getElementById('formError').textContent,
@@ -320,7 +331,11 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     languageSelect.value = 'en';
     languageSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
     assert.equal(document.documentElement.lang, 'en');
-    assert.equal(document.querySelector('h1').textContent, 'Tree Height Calculator');
+    assert.equal(document.querySelector('h1').textContent, 'Tree inventory');
+    assert.equal(document.title, 'Tree inventory');
+    assert.equal(document.querySelector('meta[property="og:locale"]').content, 'en_US');
+    assert.equal(document.querySelector('meta[name="description"]').content,
+      'Field tools for tree inventories: measure height with a clinometer, record species, GPS, trunk diameters and tree condition, and export data to Excel.');
     assert.equal(document.querySelector('#treeHeightResult').textContent, '17.70 m');
     assert.equal(document.querySelector('#measurementTableBody tr').cells[4].textContent, 'Horizontal distance');
     assert.equal(

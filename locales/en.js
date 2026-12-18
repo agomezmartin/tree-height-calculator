@@ -1,7 +1,10 @@
 export const entries = [
-  ['app.title', 'Tree Height Calculator'],
-  ['app.description', 'Calculate tree height from clinometer measurements.'],
-  ['app.eyebrow', 'Clinometer measurement'],
+  ['app.title', 'Tree inventory'],
+  ['app.description', 'Field tools for tree inventories: measure height with a clinometer, record species, GPS, trunk diameters and tree condition, and export data to Excel.'],
+  ['app.eyebrow', 'Field tools for arboriculture'],
+  ['app.intro', 'Record species and scientific names, GPS, DBH at 1.30 m for each trunk, tree type, health and age. Measure height with a clinometer, review the data grid and export to Excel for GIS tools such as QGIS.'],
+  ['seo.ogLocale', 'en_US'],
+  ['seo.socialImageAlt', 'Tree with a clinometer and measurement markers, representing field tools for tree inventories.'],
   ['common.notAvailable', '—'],
   ['language.label', 'Language'],
   ['language.spanish', 'Español'],
@@ -209,5 +212,5 @@ export const entries = [
   ['footer.developer', 'Developed by'],
   ['footer.developerName', 'agomezmartin'],
   ['footer.mark', 'AG'],
-  ['footer.appName', 'Tree Height Calculator'],
+  ['footer.appName', 'Tree inventory'],
 ];

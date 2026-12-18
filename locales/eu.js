@@ -1,7 +1,10 @@
 export const entries = [
-  ['app.title', 'Zuhaitzen altuera kalkulagailua'],
-  ['app.description', 'Kalkulatu zuhaitzen altuera klinometro bidezko neurketetatik abiatuta.'],
-  ['app.eyebrow', 'Klinometro bidezko neurketa'],
+  ['app.title', 'Zuhaitz-inbentarioa'],
+  ['app.description', 'Arboli-inbentarioetarako landa-tresnak: neurtu zuhaitzen altuera klinometroz, erregistratu espezieak, GPSa, diametroak eta egoera, eta esportatu Excelera.'],
+  ['app.eyebrow', 'Arborikulturako landa-tresnak'],
+  ['app.intro', 'Erregistratu espezieak eta izen zientifikoak, GPSa, enbor bakoitzaren DAP 1,30 m-ra, zuhaitz mota, osasun-egoera eta adina. Neurtu altuera klinometroz, kontsultatu datu-taula eta esportatu Excelera, QGIS gisako GIS tresnetan erabiltzeko.'],
+  ['seo.ogLocale', 'eu_ES'],
+  ['seo.socialImageAlt', 'Zuhaitza klinometroarekin eta neurketa-markekin, zuhaitz-inbentarioetarako landa-tresna gisa.'],
   ['common.notAvailable', '—'],
   ['language.label', 'Hizkuntza'],
   ['language.spanish', 'Español'],
@@ -209,5 +212,5 @@ export const entries = [
   ['footer.developer', 'Garatzailea:'],
   ['footer.developerName', 'agomezmartin'],
   ['footer.mark', 'AG'],
-  ['footer.appName', 'Zuhaitzen altuera kalkulagailua'],
+  ['footer.appName', 'Zuhaitz-inbentarioa'],
 ];

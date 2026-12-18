@@ -1,7 +1,10 @@
 export const entries = [
-  ['app.title', 'Calculadora de altura de árboles'],
-  ['app.description', 'Calcula la altura de árboles a partir de mediciones con clinómetro.'],
-  ['app.eyebrow', 'Medición mediante clinómetro'],
+  ['app.title', 'Inventario de arbolado'],
+  ['app.description', 'Herramientas de campo para inventarios de arbolado: mide alturas con clinómetro, registra especies, GPS, diámetros y estado, y exporta a Excel.'],
+  ['app.eyebrow', 'Herramientas de campo para arboricultura'],
+  ['app.intro', 'Registra especies y nombres científicos, GPS, DAP a 1,30 m por tronco, tipo, estado fitosanitario y edad. Mide alturas con clinómetro, revisa la parrilla y exporta a Excel para usarlo en SIG como QGIS.'],
+  ['seo.ogLocale', 'es_ES'],
+  ['seo.socialImageAlt', 'Árbol con clinómetro y marcas de medición, como herramienta para inventarios de arbolado.'],
   ['common.notAvailable', '—'],
   ['language.label', 'Idioma'],
   ['language.spanish', 'Español'],
@@ -209,5 +212,5 @@ export const entries = [
   ['footer.developer', 'Desarrollado por'],
   ['footer.developerName', 'agomezmartin'],
   ['footer.mark', 'AG'],
-  ['footer.appName', 'Calculadora de altura de árboles'],
+  ['footer.appName', 'Inventario de arbolado'],
 ];

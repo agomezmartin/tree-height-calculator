@@ -144,6 +144,18 @@ test('language detection normalizes regional tags and stored preference takes pr
   }), 'en');
 });
 
+test('a missing translation falls back to the Spanish dictionary', () => {
+  const i18n = createI18n({
+    navigatorObject: { language: 'en' },
+    storage: undefined,
+    documentObject: undefined,
+    dictionarySet: { es: { 'app.title': 'Inventario de arbolado' }, en: {} },
+  });
+
+  assert.equal(i18n.t('app.title'), 'Inventario de arbolado');
+  assert.equal(i18n.t('unknown.key'), 'unknown.key');
+});
+
 test('language changes update document content, attributes, placeholders and formatters', () => {
   const dom = new JSDOM(`<!doctype html><html lang="es"><head>
     <title data-i18n="app.title"></title>
@@ -164,9 +176,9 @@ test('language changes update document content, attributes, placeholders and for
   assert.equal(i18n.getLanguage(), 'es');
   assert.equal(i18n.setLanguage('en'), true);
   assert.equal(dom.window.document.documentElement.lang, 'en');
-  assert.equal(dom.window.document.title, 'Tree Height Calculator');
+  assert.equal(dom.window.document.title, 'Tree inventory');
   assert.equal(dom.window.document.querySelector('meta[name="description"]').content,
-    'Calculate tree height from clinometer measurements.');
+    'Field tools for tree inventories: measure height with a clinometer, record species, GPS, trunk diameters and tree condition, and export data to Excel.');
   assert.equal(dom.window.document.querySelector('label').textContent, 'Language');
   assert.equal(dom.window.document.querySelector('input').placeholder, 'E.g. Pine 3');
   assert.equal(dom.window.document.querySelector('input').getAttribute('aria-label'), 'ID / name');
@@ -182,12 +194,28 @@ test('language changes update document content, attributes, placeholders and for
 
 test('all six language selections return localized interface strings', () => {
   const expectedTitles = {
-    es: 'Calculadora de altura de árboles',
-    en: 'Tree Height Calculator',
-    ca: 'Calculadora d’alçària dels arbres',
-    eu: 'Zuhaitzen altuera kalkulagailua',
-    gl: 'Calculadora da altura das árbores',
-    'ca-val': 'Calculadora de l’altura dels arbres',
+    es: 'Inventario de arbolado',
+    en: 'Tree inventory',
+    ca: 'Inventari d’arbrat',
+    eu: 'Zuhaitz-inbentarioa',
+    gl: 'Inventario de arborado',
+    'ca-val': 'Inventari d’arbrat',
+  };
+  const expectedEyebrows = {
+    es: 'Herramientas de campo para arboricultura',
+    en: 'Field tools for arboriculture',
+    ca: 'Eines de camp per a l’arboricultura',
+    eu: 'Arborikulturako landa-tresnak',
+    gl: 'Ferramentas de campo para arboricultura',
+    'ca-val': 'Eines de camp per a l’arboricultura',
+  };
+  const expectedClinometerTerms = {
+    es: 'clinómetro',
+    en: 'clinometer',
+    ca: 'clinòmetre',
+    eu: 'klinometroz',
+    gl: 'clinómetro',
+    'ca-val': 'clinòmetre',
   };
   const expectedManualHeightActions = {
     es: 'Mostrar altura introducida',
@@ -206,6 +234,13 @@ test('all six language selections return localized interface strings', () => {
   for (const [language, title] of Object.entries(expectedTitles)) {
     assert.equal(i18n.setLanguage(language, { persist: false }), true);
     assert.equal(i18n.t('app.title'), title);
+    assert.equal(i18n.t('footer.appName'), title);
+    assert.equal(i18n.t('app.eyebrow'), expectedEyebrows[language]);
+    assert.ok(
+      i18n.t('app.intro').includes(expectedClinometerTerms[language]),
+      `The ${language} introduction should retain the clinometer feature`,
+    );
+    assert.ok(i18n.t('app.intro').includes('QGIS'), `The ${language} introduction should mention QGIS as a GIS use case`);
     assert.equal(i18n.t('action.showManualHeight'), expectedManualHeightActions[language]);
     if (language !== 'es') {
       assert.notEqual(i18n.t('gps.permissionDenied'), dictionaries.es['gps.permissionDenied']);
