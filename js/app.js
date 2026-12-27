@@ -27,6 +27,8 @@ import {
   getSpeciesCatalog,
   getSpeciesDisplayName,
 } from './species.js';
+import { initializeEmergencyInfoFeature } from './emergency-info.js';
+import { initializeWorkPlanFeature } from './work-plan.js';
 
 const form = document.getElementById('measurementForm');
 const resultValue = document.getElementById('treeHeightResult');
@@ -810,6 +812,51 @@ languageSelect.addEventListener('change', () => {
   } else {
     setLocalizedText(saveButton, 'action.save');
   }
+  workPlanFeature.refresh();
+  emergencyInfoFeature.refresh();
+});
+
+function activateWorkspace(name) {
+  const workspaces = [...document.querySelectorAll('[data-workspace]')];
+  const buttons = [...document.querySelectorAll('.workspace-nav button[data-view]')];
+  const selectedButton = buttons.find((button) => button.dataset.view === name);
+  if (!selectedButton || !workspaces.some((workspace) => workspace.dataset.workspace === name)) return;
+
+  const focusWillBeHidden = workspaces.some((workspace) => (
+    workspace.dataset.workspace !== name && workspace.contains(document.activeElement)
+  ));
+  for (const workspace of workspaces) {
+    workspace.hidden = workspace.dataset.workspace !== name;
+  }
+  for (const button of buttons) {
+    const active = button === selectedButton;
+    button.classList.toggle('is-active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  if (focusWillBeHidden) selectedButton.focus();
+  if (name === 'work-plan') workPlanFeature.refresh();
+  if (name === 'emergency-info') {
+    emergencyInfoFeature.refresh();
+    emergencyInfoFeature.activate();
+  }
+}
+
+const workPlanFeature = initializeWorkPlanFeature({
+  getMeasurements: () => state.measurements,
+  activateView: activateWorkspace,
+});
+const emergencyInfoFeature = initializeEmergencyInfoFeature({ activateView: activateWorkspace });
+
+document.querySelector('.workspace-nav')?.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-view]');
+  if (button) activateWorkspace(button.dataset.view);
+});
+
+activateWorkspace('inventory');
+
+window.addEventListener('afterprint', () => {
+  delete document.body.dataset.printReport;
 });
 
 renderTrunkDiameterInputs();

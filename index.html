@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1f6f43" />
     <title data-i18n="app.title">Inventario de arbolado</title>
-    <meta name="description" content="Herramientas de campo para inventarios de arbolado: mide alturas con clinómetro, registra especies, GPS, diámetros y estado, y exporta a Excel." data-i18n-content="app.description" />
+    <meta name="description" content="Mide y registra árboles con GPS y clinómetro, planifica trabajos y crea fichas de emergencia con mapas e informes PDF; exporta datos a Excel." data-i18n-content="app.description" />
     <link rel="canonical" href="https://agomezmartin.github.io/tree-height-calculator/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Inventario de arbolado" data-i18n-content="app.title" />
-    <meta property="og:description" content="Herramientas de campo para inventarios de arbolado: mide alturas con clinómetro, registra especies, GPS, diámetros y estado, y exporta a Excel." data-i18n-content="app.description" />
+    <meta property="og:description" content="Mide y registra árboles con GPS y clinómetro, planifica trabajos y crea fichas de emergencia con mapas e informes PDF; exporta datos a Excel." data-i18n-content="app.description" />
     <meta property="og:url" content="https://agomezmartin.github.io/tree-height-calculator/" />
     <meta property="og:image" content="https://agomezmartin.github.io/tree-height-calculator/assets/social-preview.png" />
     <meta property="og:image:type" content="image/png" />
@@ -20,7 +20,7 @@
     <meta property="og:locale" content="es_ES" data-i18n-content="seo.ogLocale" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Inventario de arbolado" data-i18n-content="app.title" />
-    <meta name="twitter:description" content="Herramientas de campo para inventarios de arbolado: mide alturas con clinómetro, registra especies, GPS, diámetros y estado, y exporta a Excel." data-i18n-content="app.description" />
+    <meta name="twitter:description" content="Mide y registra árboles con GPS y clinómetro, planifica trabajos y crea fichas de emergencia con mapas e informes PDF; exporta datos a Excel." data-i18n-content="app.description" />
     <meta name="twitter:image" content="https://agomezmartin.github.io/tree-height-calculator/assets/social-preview.png" />
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
@@ -34,7 +34,7 @@
     <header class="app-header">
       <div>
         <p class="eyebrow" data-i18n="app.eyebrow"></p>
-        <h1 data-i18n="app.title"></h1>
+        <h1 class="visually-hidden" data-i18n="app.title"></h1>
       </div>
       <label class="language-picker">
         <span data-i18n="language.label"></span>
@@ -49,9 +49,18 @@
       </label>
     </header>
 
-    <p class="app-intro" data-i18n="app.intro"></p>
+    <nav class="workspace-nav" aria-label="Secciones de la aplicación" data-i18n-aria-label="workspace.navigationLabel">
+      <button type="button" class="workspace-nav-button is-active" data-view="inventory" aria-current="page" data-i18n="workspace.inventory"></button>
+      <button type="button" class="workspace-nav-button" data-view="work-plan" data-i18n="workspace.workPlan"></button>
+      <button type="button" class="workspace-nav-button" data-view="emergency-info" data-i18n="workspace.emergencyInfo"></button>
+    </nav>
 
-    <main class="app-shell">
+    <main class="operation-workspace" data-workspace="inventory">
+      <header class="operation-heading">
+        <h2 data-i18n="inventory.title"></h2>
+        <p data-i18n="inventory.intro"></p>
+      </header>
+
       <section class="panel form-panel" aria-labelledby="form-title">
         <div class="panel-header">
           <h2 id="form-title" data-i18n="tree.newMeasurement"></h2>
@@ -297,7 +306,7 @@
       </section>
     </main>
 
-    <section class="panel table-panel" aria-labelledby="table-title">
+    <section class="panel table-panel" aria-labelledby="table-title" data-workspace="inventory">
       <div class="panel-header compact">
         <h2 id="table-title" data-i18n="table.title"></h2>
       </div>
@@ -329,6 +338,9 @@
         </table>
       </div>
     </section>
+
+    <section id="workPlanView" class="operation-workspace" data-workspace="work-plan" hidden></section>
+    <section id="emergencyInfoView" class="operation-workspace" data-workspace="emergency-info" hidden></section>
 
     <footer class="app-footer">
       <span class="footer-mark" aria-hidden="true" data-i18n="footer.mark"></span>

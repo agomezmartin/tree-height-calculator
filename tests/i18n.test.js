@@ -178,7 +178,7 @@ test('language changes update document content, attributes, placeholders and for
   assert.equal(dom.window.document.documentElement.lang, 'en');
   assert.equal(dom.window.document.title, 'Tree inventory');
   assert.equal(dom.window.document.querySelector('meta[name="description"]').content,
-    'Field tools for tree inventories: measure height with a clinometer, record species, GPS, trunk diameters and tree condition, and export data to Excel.');
+    'Measure and record trees with GPS and a clinometer, plan work, and create emergency sheets with maps and printable PDF reports; export data to Excel.');
   assert.equal(dom.window.document.querySelector('label').textContent, 'Language');
   assert.equal(dom.window.document.querySelector('input').placeholder, 'E.g. Pine 3');
   assert.equal(dom.window.document.querySelector('input').getAttribute('aria-label'), 'ID / name');
@@ -190,6 +190,31 @@ test('language changes update document content, attributes, placeholders and for
   assert.equal(i18n.setLanguage('fr'), false);
 
   dom.window.close();
+});
+
+test('date-only values format in every supported locale without shifting calendar day', () => {
+  const i18n = createI18n({
+    navigatorObject: { language: 'es' },
+    storage: null,
+    documentObject: null,
+  });
+  const locales = {
+    es: 'es-ES',
+    en: 'en',
+    ca: 'ca-ES',
+    eu: 'eu-ES',
+    gl: 'gl-ES',
+    'ca-val': 'ca-ES-valencia',
+  };
+  const date = '2024-03-05';
+
+  for (const [language, locale] of Object.entries(locales)) {
+    i18n.setLanguage(language, { persist: false });
+    const expected = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
+      .format(new Date(2024, 2, 5));
+    assert.equal(i18n.formatDate(date), expected, language);
+    assert.notEqual(i18n.formatDate(date), date, language);
+  }
 });
 
 test('all six language selections return localized interface strings', () => {
@@ -233,14 +258,15 @@ test('all six language selections return localized interface strings', () => {
 
   for (const [language, title] of Object.entries(expectedTitles)) {
     assert.equal(i18n.setLanguage(language, { persist: false }), true);
+    assert.equal(i18n.t('inventory.title'), title);
     assert.equal(i18n.t('app.title'), title);
     assert.equal(i18n.t('footer.appName'), title);
     assert.equal(i18n.t('app.eyebrow'), expectedEyebrows[language]);
     assert.ok(
-      i18n.t('app.intro').includes(expectedClinometerTerms[language]),
+      i18n.t('inventory.intro').includes(expectedClinometerTerms[language]),
       `The ${language} introduction should retain the clinometer feature`,
     );
-    assert.ok(i18n.t('app.intro').includes('QGIS'), `The ${language} introduction should mention QGIS as a GIS use case`);
+    assert.ok(i18n.t('inventory.intro').includes('QGIS'), `The ${language} introduction should mention QGIS as a GIS use case`);
     assert.equal(i18n.t('action.showManualHeight'), expectedManualHeightActions[language]);
     if (language !== 'es') {
       assert.notEqual(i18n.t('gps.permissionDenied'), dictionaries.es['gps.permissionDenied']);

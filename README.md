@@ -17,6 +17,14 @@ Aplicación web de campo para recoger y registrar datos de inventarios de arbori
 - Incluye una firma discreta con enlace al perfil del desarrollador.
 - Permite cambiar la interfaz entre español, inglés, catalán, euskera, gallego y valenciano; el idioma elegido se guarda localmente y también se aplica a la exportación Excel.
 
+## Navegación entre secciones
+
+La barra de navegación cambia entre `inventory`, `work-plan` y `emergency-info` sin recargar la página. El inventario agrupa el formulario y la tabla, ambos marcados con `data-workspace="inventory"`; las otras vistas son `#workPlanView` y `#emergencyInfoView`. Al iniciar se activa el inventario.
+
+`activateWorkspace()` actualiza `hidden` en todos los contenedores, y mantiene una sola opción con `is-active` y `aria-current="page"`. La regla `[data-workspace][hidden]` también fuerza `display: none`, por lo que las vistas inactivas no ocupan espacio ni quedan disponibles a tecnologías de asistencia. Los botones nativos conservan la navegación por teclado y el foco visible; si el foco estuviera dentro de una sección que se oculta, pasa al botón de la sección seleccionada.
+
+Los formularios y componentes se crean una sola vez y permanecen en el DOM al cambiar de sección: no se reinician los campos, coordenadas ni vistas previas. Se mantienen los borradores y el almacenamiento existentes; al volver a mostrar la vista de emergencia se recalcula el tamaño de sus mapas Leaflet. En pantallas de hasta 560 px, la navegación usa tres columnas compactas para mantener accesibles las opciones sin apilarlas a todo lo ancho. Las etiquetas siguen usando las claves `data-i18n` existentes. `npm test` comprueba la exclusividad de vistas, el estado accesible y la conservación de valores durante la navegación.
+
 ## Registrar una altura conocida
 
 Además del cálculo con clinómetro, puedes seleccionar **Introducir altura conocida** y guardar directamente la altura del árbol en metros. Se aceptan punto o coma decimal; el valor debe ser finito y mayor que cero, sin un límite máximo arbitrario. El registro aparece en la misma tabla, identificado por su origen, y se puede editar como cualquier otra medición. En la exportación Excel se conserva la altura como valor numérico y las columnas de medición con clinómetro quedan vacías, ya que no se aplican a este tipo de registro. Los registros antiguos que no tengan un origen guardado siguen considerándose mediciones con clinómetro.
@@ -32,6 +40,27 @@ La aplicación incluye el catálogo de especies del [Ministerio para la Transici
 El selector muestra la opción con formato `Quercus ilex — Encina` y, si no hay nombre común, solo el nombre científico. No se localiza ni se traduce el catálogo y el idioma activo solo cambia la interfaz, no la identidad de la especie.
 
 Los registros antiguos siguen siendo compatibles porque el modelo acepta valores nulos para estas propiedades y la lectura desde `localStorage` rellena el estado sin romper mediciones ya guardadas.
+
+## Plan de trabajo y ficha de emergencia
+
+La navegación incluye dos formularios independientes:
+
+- **Plan de trabajo y de emergencia**: permite registrar hasta cinco trabajadores y los datos del responsable, asociar el plan con un árbol del inventario y conservar una instantánea independiente de su identificador, especie y coordenadas. Incluye la evaluación de copa, base/fuste, raíces y entorno; anomalías, tareas, riesgos, material, reunión previa, validación final y nombres escritos en los campos de firma.
+- **Información de emergencia**: genera un guion de llamada que sustituye automáticamente el nombre, la ubicación y la situación por los datos introducidos. También conserva la ubicación (provincia, localidad, coordenadas, dirección, pedanía y polígono), la descripción del acceso y un mapa ajustable. Se puede asociar una ficha a un plan o crearla de forma independiente.
+
+Ambos formularios validan los datos obligatorios, permiten editar y eliminar registros y guardan automáticamente los borradores para que cambiar de sección o recargar la página no descarte lo escrito. Los planes, las fichas y sus borradores se conservan en claves `localStorage` separadas (`treeWorkPlans`, `treeEmergencySheets`, `treeWorkPlanDraft` y `treeEmergencySheetDraft`); no se envían a un servidor ni se sincronizan entre dispositivos. Los datos personales de contacto quedan en el almacenamiento local de ese navegador.
+
+### Estructura de los datos guardados
+
+`treeWorkPlans` y `treeEmergencySheets` contienen listas JSON de registros. Cada registro tiene `id`, `createdAt` y `updatedAt`; las fechas de auditoría y las fechas del plan se guardan en formato ISO. Las fechas visibles en listas y reportes se muestran con el formato regional del idioma activo. Los borradores son estados del formulario separados, no fichas publicadas.
+
+Un plan contiene `title`, `date`, `tree`, `manager`, `workers`, `assessment`, `work`, `equipment`, `meeting`, `finalSafe` y `completionDate`. `tree` es una instantánea con `inventoryMeasurementId`, `treeId`, `genus`, `scientificName`, `commonName`, `latitude` y `longitude`; si se vincula un árbol, el selector toma su medición más reciente y guarda su ID junto a esos datos. `manager` y cada elemento de `workers` contienen `name`, `dni`, `familyPhone` y `signature` (nombre escrito). `assessment` agrupa `conditions` —copa, base/fuste y raíces/entorno, cada una con estado y observaciones—, `health`, `stability`, `anomalies` y observaciones generales. `work` guarda tareas, motivos para no usar plataforma, riesgos, objetivos y otros riesgos; `equipment` guarda las comprobaciones y los recursos disponibles; `meeting` guarda temas, disponibilidad de al menos tres personas y punto de reunión.
+
+Una ficha de emergencia contiene `title`, `associatedWorkPlanId`, `associatedWorkPlanTitle`, `callerName`, `situation`, `province`, `locality`, `latitude`, `longitude`, `address`, `hamlet`, `polygon` y `accessPoint`. La asociación al plan es opcional; se conserva su ID y una etiqueta del árbol asociado. Las coordenadas guardadas se validan y normalizan como números, o quedan vacías cuando no se especifican. Las referencias a mediciones y planes son identificadores locales, no relaciones sincronizadas con un servidor.
+
+Al guardar se muestra una vista previa completa. **Imprimir o guardar como PDF** abre el diálogo de impresión del navegador; selecciona **Guardar como PDF**. Los estilos de impresión fijan A4, márgenes y numeración de páginas y mantienen juntas las secciones cuando caben. La ficha de emergencia destaca el 112, las coordenadas y el mapa. El mapa reutiliza Leaflet, ya incluido en la aplicación, y los proveedores de teselas pueden recibir solicitudes de la zona mostrada, igual que en el mapa del inventario.
+
+Las firmas se capturan como nombres escritos, no como firmas electrónicas verificadas. El PDF se puede imprimir para que el equipo añada las firmas manuscritas. Sin coordenadas válidas, la ficha de emergencia sigue siendo consultable, pero el mapa no puede marcar la ubicación. Los textos de estas funciones están en los archivos `locales/<idioma>.js`, junto al resto de las traducciones.
 
 ## Tipo de arbolado
 
@@ -110,7 +139,7 @@ La geolocalización necesita HTTPS en el móvil. Para evitar publicar una rama e
 
 La página pública de este repositorio-proyecto es `https://agomezmartin.github.io/tree-height-calculator/`. Las URL canónica y de la imagen social se mantienen estables para GitHub Pages. El workflow publica la raíz del repositorio sin compilación, por lo que [assets/social-preview.png](./assets/social-preview.png) se incluye directamente en el artefacto. El SVG fuente editable está en [assets/social-preview.svg](./assets/social-preview.svg); ambos archivos tienen una composición de 1200 × 630 píxeles y no incluyen texto dependiente del idioma.
 
-Los textos SEO se traducen en `locales/<idioma>.js` mediante las claves `app.title`, `app.description`, `seo.socialImageAlt` y `seo.ogLocale`; no escribas valores traducibles en el HTML. El selector de idioma actualiza el título, la descripción, Open Graph, Twitter Cards y `html lang`. Ejecuta `npm test` para comprobar las traducciones, las URL y la imagen. No hay un paso de compilación de producción separado.
+Los textos SEO se traducen en `locales/<idioma>.js` mediante las claves `app.title`, `app.description`, `seo.socialImageAlt` y `seo.ogLocale`; la descripción resume el inventario, los planes de trabajo y las fichas de emergencia con mapas e informes PDF. No escribas valores traducibles en el HTML salvo los fallbacks españoles del `<head>`. El selector de idioma actualiza el título, la descripción, Open Graph, Twitter Cards y `html lang`. Ejecuta `npm test` para comprobar las traducciones, las URL y la imagen. No hay un paso de compilación de producción separado.
 
 La aplicación tiene una única ruta pública: el idioma se detecta en el navegador o se recupera del almacenamiento local, no de la URL. Por eso conserva una única URL canonical y no publica etiquetas `hreflang` ni locales alternativos: no existen páginas lingüísticas independientes a las que puedan apuntar. El HTML proporciona metadatos completos en español desde el inicio; si JavaScript se ejecuta, el sistema de internacionalización los actualiza al idioma activo. Si JavaScript no se ejecuta, siguen disponibles los metadatos base en español. Esto no equivale al prerenderizado: los rastreadores que no ejecutan JavaScript solo reciben la versión base, no las seis versiones lingüísticas.
 
@@ -251,13 +280,25 @@ tree-height-calculator/
 │   └── styles.css
 ├── js/
 │   ├── app.js
+│   ├── emergency-info.js
+│   ├── operation-storage.js
+│   ├── operation-ui.js
+│   ├── work-plan.js
 │   ├── calculator.js
 │   ├── coordinates.js
 │   ├── storage.js
 │   └── excel.js
+├── locales/
+│   ├── es.js
+│   ├── en.js
+│   ├── ca.js
+│   ├── eu.js
+│   ├── gl.js
+│   └── ca-val.js
 ├── tests/
 │   ├── calculator.test.js
 │   ├── coordinates.test.js
+│   ├── operations.test.js
 │   ├── storage.test.js
 │   └── excel.test.js
 ├── .github/

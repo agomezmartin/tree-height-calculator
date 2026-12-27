@@ -29,11 +29,11 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.equal(document.documentElement.lang, 'es');
     assert.equal(document.querySelector('h1').textContent, 'Inventario de arbolado');
     assert.equal(document.querySelector('.eyebrow').textContent, 'Herramientas de campo para arboricultura');
-    assert.match(document.querySelector('.app-intro').textContent, /clinómetro/);
-    assert.match(document.querySelector('.app-intro').textContent, /QGIS/);
+    assert.match(document.querySelector('[data-workspace="inventory"] .operation-heading p').textContent, /clinómetro/);
+    assert.match(document.querySelector('[data-workspace="inventory"] .operation-heading p').textContent, /QGIS/);
     assert.equal(document.title, 'Inventario de arbolado');
     assert.equal(document.querySelector('meta[name="description"]').content,
-      'Herramientas de campo para inventarios de arbolado: mide alturas con clinómetro, registra especies, GPS, diámetros y estado, y exporta a Excel.');
+      'Mide y registra árboles con GPS y clinómetro, planifica trabajos y crea fichas de emergencia con mapas e informes PDF; exporta datos a Excel.');
     assert.equal(document.querySelector('meta[property="og:title"]').content, document.title);
     assert.equal(document.querySelector('meta[name="twitter:description"]').content,
       document.querySelector('meta[name="description"]').content);
@@ -341,7 +341,7 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.equal(document.title, 'Tree inventory');
     assert.equal(document.querySelector('meta[property="og:locale"]').content, 'en_US');
     assert.equal(document.querySelector('meta[name="description"]').content,
-      'Field tools for tree inventories: measure height with a clinometer, record species, GPS, trunk diameters and tree condition, and export data to Excel.');
+      'Measure and record trees with GPS and a clinometer, plan work, and create emergency sheets with maps and printable PDF reports; export data to Excel.');
     assert.equal(document.querySelector('#treeHeightResult').textContent, '17.70 m');
     assert.equal(document.querySelector('#measurementTableBody tr').cells[4].textContent, 'Horizontal distance');
     assert.equal(
@@ -352,6 +352,57 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.equal(treeTypeSelect.options[1].textContent, 'Broadleaf');
     assert.match(document.getElementById('locationStatus').textContent, /Location permission was denied/);
     assert.equal(document.getElementById('treeId').value, 'Con GPS');
+
+    const navigationButtons = [...document.querySelectorAll('.workspace-nav button[data-view]')];
+    const assertActiveWorkspace = (name) => {
+      const visibleWorkspaces = new Set(
+        [...document.querySelectorAll('[data-workspace]')]
+          .filter((workspace) => !workspace.hidden)
+          .map((workspace) => workspace.dataset.workspace),
+      );
+      assert.deepEqual([...visibleWorkspaces], [name]);
+      for (const button of navigationButtons) {
+        const active = button.dataset.view === name;
+        assert.equal(button.classList.contains('is-active'), active);
+        assert.equal(button.getAttribute('aria-current'), active ? 'page' : null);
+      }
+    };
+
+    assertActiveWorkspace('inventory');
+    document.getElementById('treeId').value = 'Árbol conservado';
+    const workPlanButton = document.querySelector('[data-view="work-plan"]');
+    const emergencyInfoButton = document.querySelector('[data-view="emergency-info"]');
+    workPlanButton.click();
+    assertActiveWorkspace('work-plan');
+    assert.equal(document.getElementById('workPlanView').hidden, false);
+    assert.equal(document.querySelector('#workPlanView h2').textContent, 'Work and emergency plan');
+    assert.equal(document.querySelector('#workPlanView [name="managerName"]').previousElementSibling.textContent,
+      'Supervisor or safety lead name *');
+    const managerName = document.querySelector('#workPlanView [name="managerName"]');
+    managerName.value = 'Responsable conservado';
+    managerName.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    managerName.focus();
+
+    emergencyInfoButton.click();
+    assertActiveWorkspace('emergency-info');
+    assert.equal(document.activeElement, emergencyInfoButton);
+    assert.equal(document.getElementById('emergencyInfoView').hidden, false);
+    assert.equal(document.querySelector('#emergencyInfoView h2').textContent, 'Emergency information');
+    assert.match(document.querySelector('#emergencyInfoView .emergency-warning').textContent, /Never hang up on 112/);
+    const callerName = document.querySelector('#emergencyInfoView [name="callerName"]');
+    callerName.value = 'Contacto conservado';
+    callerName.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    document.querySelector('[data-view="inventory"]').click();
+    assertActiveWorkspace('inventory');
+    assert.equal(document.getElementById('treeId').value, 'Árbol conservado');
+    workPlanButton.click();
+    assertActiveWorkspace('work-plan');
+    assert.equal(managerName.value, 'Responsable conservado');
+    emergencyInfoButton.click();
+    assertActiveWorkspace('emergency-info');
+    assert.equal(callerName.value, 'Contacto conservado');
+    assert.equal(document.querySelectorAll('#workPlanView #workPlanForm').length, 1);
+    assert.equal(document.querySelectorAll('#emergencyInfoView #emergencyInfoForm').length, 1);
 
     languageSelect.value = 'es';
     languageSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
