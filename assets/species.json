@@ -1101,6 +1101,12 @@
       "scientificName": "Pastizal-Matorral en mosaico",
       "commonName": null,
       "source": "MITECO"
+    },
+    {
+      "ifnCode": 0,
+      "scientificName": "Viburnum tinus",
+      "commonName": "Durillo",
+      "source": "EPPO Global Database"
     }
   ]
 }
