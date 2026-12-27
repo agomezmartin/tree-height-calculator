@@ -63,6 +63,7 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.equal(speciesSuggestions.options.length > 1, true);
     assert.equal(speciesSelect.value, '');
     assert.match([...speciesSuggestions.options].find((option) => option.value.includes('Quercus ilex')).value, /Quercus ilex/);
+    assert.ok([...speciesSuggestions.options].some((option) => option.value === 'Viburnum tinus — Durillo'));
     assert.deepEqual(
       [...phytosanitaryStatusSelect.options].map((option) => option.value),
       ['', 'good', 'acceptable', 'deficient', 'critical'],
@@ -107,6 +108,7 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
 
     setRequiredMeasurements();
     document.getElementById('treeId').value = 'Sin GPS';
+    speciesSelect.value = 'Viburnum tinus — Durillo';
     includeTrunkDiameters.checked = true;
     includeTrunkDiameters.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
     assert.equal(trunkDiameterSection.hidden, false);
@@ -152,6 +154,9 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     let measurements = getSavedMeasurements();
     assert.equal(measurements.length, 1);
     assert.deepEqual(measurements[0].trunkDiameters, []);
+    assert.equal(measurements[0].speciesIfnCode, 0);
+    assert.equal(measurements[0].speciesScientificName, 'Viburnum tinus');
+    assert.equal(measurements[0].speciesCommonName, 'Durillo');
     assert.equal(measurements[0].latitude, null);
     assert.equal(measurements[0].longitude, null);
     assert.equal(measurements[0].phytosanitaryStatus, null);
@@ -159,6 +164,7 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.equal(measurements[0].ontogeneticAge, null);
     assert.ok(Math.abs(measurements[0].estimatedHeight - 17.7) < 1e-9);
     const noGpsCells = [...document.querySelector('#measurementTableBody tr').cells];
+    assert.equal(noGpsCells[1].textContent, 'Viburnum tinus');
     assert.equal(noGpsCells[10].textContent, '—');
     assert.equal(noGpsCells[11].textContent, '—');
     assert.equal(noGpsCells[12].textContent, 'Sin evaluar');
