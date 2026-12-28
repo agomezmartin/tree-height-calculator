@@ -10,6 +10,8 @@ import {
 } from './calculator.js';
 import { addMeasurement, deleteMeasurementById, getMeasurements, updateMeasurementById } from './storage.js';
 import { exportMeasurementsToXlsx } from './excel.js';
+import { loadWorkPlansForExport } from './operation-storage.js';
+import { groupWorkPlansByMeasurementId } from './work-plan-links.js';
 import {
   bindGpsCapture,
   createCoordinateMap,
@@ -28,7 +30,20 @@ import {
   getSpeciesDisplayName,
 } from './species.js';
 import { initializeEmergencyInfoFeature } from './emergency-info.js';
-import { initializeWorkPlanFeature } from './work-plan.js';
+import {
+  ANOMALIES,
+  CONDITION_CHOICES,
+  EQUIPMENT,
+  HEALTH_CHOICES,
+  MEETING_TOPICS,
+  PLATFORM_REASONS,
+  RISKS,
+  STABILITY_CHOICES,
+  SUPPLIES,
+  TASKS,
+  YES_NO,
+  initializeWorkPlanFeature,
+} from './work-plan.js';
 
 const form = document.getElementById('measurementForm');
 const resultValue = document.getElementById('treeHeightResult');
@@ -36,6 +51,8 @@ const resultSummary = document.getElementById('resultSummary');
 const formulaExplanation = document.getElementById('formulaExplanation');
 const errorBox = document.getElementById('formError');
 const tableBody = document.getElementById('measurementTableBody');
+const tableHead = document.getElementById('measurementTableHead');
+const baseTableHeaders = [...tableHead.querySelectorAll('th[data-column]')];
 const trunkDiameterList = document.getElementById('trunkDiameterList');
 const trunkDiameterSection = document.getElementById('trunkDiameterSection');
 const includeTrunkDiameters = document.getElementById('includeTrunkDiameters');
@@ -633,13 +650,14 @@ saveButton.addEventListener('click', () => {
 });
 
 exportButton.addEventListener('click', async () => {
-  if (!state.measurements.length) {
+  const workPlans = loadWorkPlansForExport();
+  if (!state.measurements.length && !workPlans.length) {
     showError('message.noMeasurementsToExport');
     return;
   }
 
   try {
-    const fileName = await exportMeasurementsToXlsx(state.measurements);
+    const fileName = await exportMeasurementsToXlsx(state.measurements, workPlans);
     showSuccess('message.exportSuccess', { fileName });
   } catch (error) {
     showError(error);
@@ -647,73 +665,298 @@ exportButton.addEventListener('click', async () => {
 });
 
 function renderTable() {
-  if (!state.measurements.length) {
+  const workPlans = loadWorkPlansForExport();
+  const { plansByMeasurementId, unlinkedPlans } = groupWorkPlansByMeasurementId(
+    state.measurements,
+    workPlans,
+  );
+  const assessmentGroupCount = Math.max(
+    unlinkedPlans.length ? 1 : 0,
+    ...[...plansByMeasurementId.values()].map((plans) => plans.length),
+  );
+  const assessmentFields = getAssessmentTableFields();
+  const dynamicHeaders = Array.from(
+    { length: assessmentGroupCount },
+    (_unused, groupIndex) => {
+      const groupLabel = t('export.assessmentNumber', { number: groupIndex + 1 });
+      return assessmentFields.map((field) => {
+        const header = document.createElement('th');
+        header.dataset.column = `assessment-${groupIndex + 1}-${field.key}`;
+        header.textContent = `${groupLabel} — ${field.label}`;
+        return header;
+      });
+    },
+  ).flat();
+  const actionHeader = baseTableHeaders.find((header) => header.dataset.column === 'actions');
+  const visibleBaseHeaders = baseTableHeaders.filter((header) => header !== actionHeader);
+  const headers = [...visibleBaseHeaders, ...dynamicHeaders, actionHeader];
+  tableHead.replaceChildren(...headers);
+
+  const columns = headers.map((header) => header.dataset.column);
+  const fragment = document.createDocumentFragment();
+  const appendRow = (measurement, plansForGroups) => {
+    const row = document.createElement('tr');
+    const values = measurement ? getMeasurementTableValues(measurement) : {};
+    for (const header of visibleBaseHeaders) {
+      appendTableCell(row, header.dataset.column, values[header.dataset.column] ?? '');
+    }
+
+    for (let groupIndex = 0; groupIndex < assessmentGroupCount; groupIndex += 1) {
+      const plan = plansForGroups[groupIndex];
+      const assessmentValues = plan ? getAssessmentTableValues(plan) : {};
+      for (const field of assessmentFields) {
+        appendTableCell(
+          row,
+          `assessment-${groupIndex + 1}-${field.key}`,
+          assessmentValues[field.key] ?? '',
+        );
+      }
+    }
+
+    if (measurement) {
+      const actionsCell = document.createElement('td');
+      actionsCell.dataset.column = 'actions';
+      const actions = document.createElement('div');
+      actions.className = 'action-buttons';
+      for (const [action, key] of [['edit', 'action.edit'], ['delete', 'action.delete']]) {
+        const button = document.createElement('button');
+        button.className = 'icon-button';
+        button.type = 'button';
+        button.dataset.action = action;
+        button.dataset.id = measurement.id;
+        button.dataset.i18n = key;
+        button.textContent = t(key);
+        actions.append(button);
+      }
+      actionsCell.append(actions);
+      row.append(actionsCell);
+    } else {
+      appendTableCell(row, 'actions', '');
+    }
+    fragment.append(row);
+  };
+
+  for (const measurement of state.measurements) {
+    appendRow(
+      measurement,
+      plansByMeasurementId.get(String(measurement.id)) ?? [],
+    );
+  }
+  for (const plan of unlinkedPlans) appendRow(null, [plan]);
+
+  if (!fragment.childNodes.length) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 17;
+    cell.colSpan = columns.length;
     cell.className = 'empty-state';
     cell.textContent = t('table.empty');
     row.append(cell);
-    tableBody.replaceChildren(row);
-    return;
-  }
-
-  const fragment = document.createDocumentFragment();
-  for (const entry of state.measurements) {
-    const row = document.createElement('tr');
-    const measurementType = entry.measurementType === 'manual' ? 'manual' : 'clinometer';
-    const treeLabel = entry.treeId || t('table.unnamedTree');
-    const scientificName = entry.speciesScientificName
-      || findSpeciesByIfnCode(entry.speciesIfnCode)?.scientificName
-      || '';
-    const values = [
-      treeLabel,
-      scientificName,
-      t(`measurement.type${measurementType === 'manual' ? 'Manual' : 'Clinometer'}`),
-      entry.date ? i18n.formatDate(entry.date) : t('common.notAvailable'),
-      measurementType === 'manual'
-        ? t('common.notAvailable')
-        : entry.method === 'horizontal' ? t('distance.horizontal') : t('distance.slope'),
-      formatMeters(entry.distance),
-      formatPercent(entry.clinometerPercent),
-      formatPercent(entry.terrainSlopePercent),
-      formatMeters(entry.observerHeight),
-      formatMeters(entry.estimatedHeight),
-      formatCoordinate(entry.latitude),
-      formatCoordinate(entry.longitude),
-      getPhytosanitaryStatusLabel(
-        entry.phytosanitaryStatus,
-        t,
-        t('tree.phytosanitaryNotEvaluated'),
-      ),
-      getTreeTypeLabel(entry.treeType, t),
-      getOntogeneticAgeLabel(entry.ontogeneticAge, t) ?? '',
-      formatTrunkDiameters(entry.trunkDiameters),
-    ];
-    for (const value of values) {
-      const cell = document.createElement('td');
-      cell.textContent = value;
-      row.append(cell);
-    }
-
-    const actionsCell = document.createElement('td');
-    const actions = document.createElement('div');
-    actions.className = 'action-buttons';
-    for (const [action, key] of [['edit', 'action.edit'], ['delete', 'action.delete']]) {
-      const button = document.createElement('button');
-      button.className = 'icon-button';
-      button.type = 'button';
-      button.dataset.action = action;
-      button.dataset.id = entry.id;
-      button.dataset.i18n = key;
-      button.textContent = t(key);
-      actions.append(button);
-    }
-    actionsCell.append(actions);
-    row.append(actionsCell);
     fragment.append(row);
   }
   tableBody.replaceChildren(fragment);
+}
+
+function getAssessmentTableFields() {
+  const fields = [
+    { key: 'title', label: t('plan.recordTitle') },
+    { key: 'date', label: t('plan.date') },
+    { key: 'treeId', label: t('plan.treeId') },
+    { key: 'genus', label: t('plan.genus') },
+    { key: 'scientificName', label: t('plan.scientificName') },
+    { key: 'commonName', label: t('plan.commonName') },
+    { key: 'latitude', label: t('gps.latitude') },
+    { key: 'longitude', label: t('gps.longitude') },
+    { key: 'managerName', label: t('plan.managerName') },
+    { key: 'managerDni', label: t('plan.managerDni') },
+    { key: 'managerFamilyPhone', label: t('plan.managerFamilyPhone') },
+    { key: 'managerSignature', label: t('plan.managerSignature') },
+    { key: 'workers', label: t('plan.workersData') },
+  ];
+  for (const [key, labelKey] of [
+    ['crown', 'plan.crown'],
+    ['baseTrunk', 'plan.baseTrunk'],
+    ['rootsEnvironment', 'plan.rootsEnvironment'],
+  ]) {
+    fields.push(
+      { key: `${key}Condition`, label: `${t(labelKey)} — ${t('plan.condition')}` },
+      { key: `${key}Observations`, label: `${t(labelKey)} — ${t('plan.observations')}` },
+    );
+  }
+  fields.push(
+    { key: 'health', label: t('plan.health') },
+    { key: 'stability', label: t('plan.stability') },
+    ...ANOMALIES.map(([value, labelKey]) => ({
+      key: `anomaly-${value}`,
+      label: t(labelKey),
+    })),
+    { key: 'generalObservations', label: t('plan.generalObservations') },
+    { key: 'tasks', label: t('plan.tasks') },
+    { key: 'platformReasons', label: t('plan.platformReasons') },
+    { key: 'risks', label: t('plan.risks') },
+    { key: 'targets', label: t('plan.targets') },
+    { key: 'otherRisks', label: t('plan.otherRisks') },
+    ...EQUIPMENT.map(([key, labelKey]) => ({
+      key: `equipment-${key}`,
+      label: t(labelKey),
+    })),
+    { key: 'supplies', label: t('plan.availableSupplies') },
+    { key: 'meetingTopics', label: t('plan.priorMeeting') },
+    { key: 'minimumThreePeople', label: t('plan.minimumThreePeople') },
+    { key: 'meetingPoint', label: t('plan.meetingPoint') },
+    { key: 'finalSafe', label: t('plan.finalSafe') },
+    { key: 'completionDate', label: t('plan.completionDate') },
+    { key: 'createdAt', label: t('operations.createdAt') },
+    { key: 'updatedAt', label: t('operations.updatedAt') },
+  );
+  return fields;
+}
+
+function getPlanChoiceLabel(value, choices) {
+  if (!value) return '';
+  const choice = choices.find((candidate) => (
+    Array.isArray(candidate) ? candidate[0] === value : candidate.value === value
+  ));
+  const labelKey = Array.isArray(choice) ? choice[1] : choice?.labelKey;
+  return labelKey ? t(labelKey) : value;
+}
+
+function getPlanChoiceList(values, choices) {
+  return Array.isArray(values)
+    ? values.map((value) => getPlanChoiceLabel(value, choices)).join('; ')
+    : '';
+}
+
+function formatWorkers(workers) {
+  if (!Array.isArray(workers)) return '';
+
+  return workers.map((worker, index) => {
+    const workerLabel = t('plan.workerNumber', { number: index + 1 });
+    if (!worker || typeof worker !== 'object') return `${workerLabel}: ${String(worker ?? '')}`;
+
+    const details = [];
+    if (worker.name !== null && worker.name !== undefined && worker.name !== '') {
+      details.push(String(worker.name));
+    }
+    for (const [key, labelKey] of [
+      ['dni', 'plan.dni'],
+      ['familyPhone', 'plan.familyPhone'],
+      ['signature', 'plan.workerSignature'],
+    ]) {
+      if (worker[key] !== null && worker[key] !== undefined && worker[key] !== '') {
+        details.push(`${t(labelKey)}: ${worker[key]}`);
+      }
+    }
+
+    return details.length ? `${workerLabel}: ${details.join('; ')}` : workerLabel;
+  }).join('\n');
+}
+
+function getAssessmentTableValues(plan) {
+  const assessment = plan.assessment;
+  const values = {
+    title: plan.title ?? '',
+    date: plan.date ? i18n.formatDate(plan.date) : '',
+    treeId: plan.tree?.treeId ?? '',
+    genus: plan.tree?.genus ?? '',
+    scientificName: plan.tree?.scientificName ?? '',
+    commonName: plan.tree?.commonName ?? '',
+    latitude: plan.tree?.latitude ?? '',
+    longitude: plan.tree?.longitude ?? '',
+    managerName: plan.manager?.name ?? '',
+    managerDni: plan.manager?.dni ?? '',
+    managerFamilyPhone: plan.manager?.familyPhone ?? '',
+    managerSignature: plan.manager?.signature ?? '',
+    workers: formatWorkers(plan.workers),
+    health: getPlanChoiceLabel(assessment?.health, HEALTH_CHOICES),
+    stability: getPlanChoiceLabel(assessment?.stability, STABILITY_CHOICES),
+    generalObservations: assessment?.observations ?? '',
+    tasks: getPlanChoiceList(plan.work?.tasks, TASKS),
+    platformReasons: getPlanChoiceList(plan.work?.platformReasons, PLATFORM_REASONS),
+    risks: getPlanChoiceList(plan.work?.risks, RISKS),
+    targets: plan.work?.targets ?? '',
+    otherRisks: plan.work?.otherRisks ?? '',
+    supplies: getPlanChoiceList(plan.equipment?.supplies, SUPPLIES),
+    meetingTopics: getPlanChoiceList(plan.meeting?.topics, MEETING_TOPICS),
+    minimumThreePeople: getPlanChoiceLabel(plan.meeting?.minimumThreePeople, YES_NO),
+    meetingPoint: plan.meeting?.point ?? '',
+    finalSafe: getPlanChoiceLabel(plan.finalSafe, YES_NO),
+    completionDate: plan.completionDate ? i18n.formatDate(plan.completionDate) : '',
+    createdAt: plan.createdAt
+      ? i18n.formatDate(plan.createdAt, { dateStyle: 'medium', timeStyle: 'short' })
+      : '',
+    updatedAt: plan.updatedAt
+      ? i18n.formatDate(plan.updatedAt, { dateStyle: 'medium', timeStyle: 'short' })
+      : '',
+  };
+  for (const [key] of EQUIPMENT) {
+    values[`equipment-${key}`] = getPlanChoiceLabel(plan.equipment?.checks?.[key], YES_NO);
+  }
+  for (const [key] of [
+    ['crown'],
+    ['baseTrunk'],
+    ['rootsEnvironment'],
+  ]) {
+    values[`${key}Condition`] = getPlanChoiceLabel(
+      assessment?.conditions?.[key]?.condition,
+      CONDITION_CHOICES,
+    );
+    values[`${key}Observations`] = assessment?.conditions?.[key]?.observations ?? '';
+  }
+  for (const [value] of ANOMALIES) {
+    values[`anomaly-${value}`] = Array.isArray(assessment?.anomalies)
+      ? t(assessment.anomalies.includes(value) ? 'operations.yes' : 'operations.no')
+      : '';
+  }
+  return values;
+}
+
+function getMeasurementTableValues(entry) {
+  const speciesIfnCode = entry.speciesIfnCode ?? entry.species?.ifnCode ?? '';
+  return {
+    treeId: entry.treeId || t('table.unnamedTree'),
+    scientificName: entry.speciesScientificName
+      || entry.species?.scientificName
+      || findSpeciesByIfnCode(speciesIfnCode)?.scientificName
+      || '',
+    commonName: entry.speciesCommonName ?? entry.species?.commonName ?? '',
+    date: entry.date ? i18n.formatDate(entry.date) : t('common.notAvailable'),
+    notes: entry.notes ?? '',
+    estimatedHeight: formatMeters(entry.estimatedHeight),
+    latitude: formatCoordinate(entry.latitude),
+    longitude: formatCoordinate(entry.longitude),
+    phytosanitaryStatus: getPhytosanitaryStatusLabel(
+      entry.phytosanitaryStatus,
+      t,
+      t('tree.phytosanitaryNotEvaluated'),
+    ),
+    treeType: getTreeTypeLabel(entry.treeType, t),
+    ontogeneticAge: getOntogeneticAgeLabel(entry.ontogeneticAge, t) ?? '',
+    trunkDiameters: formatTrunkDiameters(entry.trunkDiameters),
+  };
+}
+
+function appendTableCell(row, column, value) {
+  const cell = document.createElement('td');
+  cell.dataset.column = column;
+  if (
+    column === 'notes'
+    || /Observations$/.test(column)
+    || [
+      'workers',
+      'tasks',
+      'platformReasons',
+      'risks',
+      'targets',
+      'otherRisks',
+      'supplies',
+      'meetingTopics',
+      'meetingPoint',
+    ].some((field) => column === field || column.endsWith(`-${field}`))
+  ) {
+    cell.classList.add('table-long-text');
+  }
+  cell.textContent = value;
+  row.append(cell);
 }
 
 function formatTrunkDiameters(diameters) {
@@ -722,7 +965,9 @@ function formatTrunkDiameters(diameters) {
   }
 
   return diameters
-    .map((diameter, index) => `${index + 1}: ${i18n.formatNumber(diameter, { maximumFractionDigits: 3 })} cm`)
+    .map((diameter, index) => (
+      `${t('tree.trunkNumber', { number: index + 1 })}: ${i18n.formatNumber(diameter, { maximumFractionDigits: 3 })} cm`
+    ))
     .join('; ');
 }
 
@@ -835,6 +1080,7 @@ function activateWorkspace(name) {
     else button.removeAttribute('aria-current');
   }
   if (focusWillBeHidden) selectedButton.focus();
+  if (name === 'inventory') renderTable();
   if (name === 'work-plan') workPlanFeature.refresh();
   if (name === 'emergency-info') {
     emergencyInfoFeature.refresh();

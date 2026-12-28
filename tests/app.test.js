@@ -26,6 +26,9 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
   try {
     await import(`../js/app.js?integration=${Date.now()}`);
     const { document } = dom.window;
+    const tableCell = (row, column) => row.querySelector(`[data-column="${column}"]`).textContent;
+    const tableRowForTree = (treeId) => [...document.querySelectorAll('#measurementTableBody tr')]
+      .find((row) => tableCell(row, 'treeId') === treeId);
     assert.equal(document.documentElement.lang, 'es');
     assert.equal(document.querySelector('h1').textContent, 'Inventario de arbolado');
     assert.equal(document.querySelector('.eyebrow').textContent, 'Herramientas de campo para arboricultura');
@@ -163,14 +166,14 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.equal(measurements[0].treeType, '');
     assert.equal(measurements[0].ontogeneticAge, null);
     assert.ok(Math.abs(measurements[0].estimatedHeight - 17.7) < 1e-9);
-    const noGpsCells = [...document.querySelector('#measurementTableBody tr').cells];
-    assert.equal(noGpsCells[1].textContent, 'Viburnum tinus');
-    assert.equal(noGpsCells[10].textContent, '—');
-    assert.equal(noGpsCells[11].textContent, '—');
-    assert.equal(noGpsCells[12].textContent, 'Sin evaluar');
-    assert.equal(noGpsCells[13].textContent, '');
-    assert.equal(noGpsCells[14].textContent, '');
-    assert.equal(noGpsCells[15].textContent, '—');
+    const noGpsRow = document.querySelector('#measurementTableBody tr');
+    assert.equal(tableCell(noGpsRow, 'scientificName'), 'Viburnum tinus');
+    assert.equal(tableCell(noGpsRow, 'latitude'), '—');
+    assert.equal(tableCell(noGpsRow, 'longitude'), '—');
+    assert.equal(tableCell(noGpsRow, 'phytosanitaryStatus'), 'Sin evaluar');
+    assert.equal(tableCell(noGpsRow, 'treeType'), '');
+    assert.equal(tableCell(noGpsRow, 'ontogeneticAge'), '');
+    assert.equal(tableCell(noGpsRow, 'trunkDiameters'), '—');
 
     setRequiredMeasurements();
     includeTrunkDiameters.checked = true;
@@ -200,17 +203,17 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.notEqual(withGps.trunkIds[0], withGps.trunkIds[1]);
     assert.equal(withGps.latitude, 40.123456789);
     assert.equal(withGps.longitude, -3.987654321);
-    const gpsRow = [...document.querySelectorAll('#measurementTableBody tr')]
-      .find((row) => row.cells[0].textContent.includes('Con GPS'));
-    assert.equal(gpsRow.cells[0].textContent, 'Con GPS');
-    assert.equal(gpsRow.cells[1].textContent, 'Quercus ilex');
-    assert.equal(gpsRow.cells[2].textContent, 'Calcular con clinómetro');
-    assert.equal(gpsRow.cells[10].textContent, '40,123456789');
-    assert.equal(gpsRow.cells[11].textContent, '-3,987654321');
-    assert.equal(gpsRow.cells[12].textContent, 'Bueno');
-    assert.equal(gpsRow.cells[13].textContent, 'Conífera');
-    assert.equal(gpsRow.cells[14].textContent, 'Joven');
-    assert.equal(gpsRow.cells[15].textContent, '1: 35,5 cm; 2: 22,25 cm');
+    const gpsRow = tableRowForTree('Con GPS');
+    assert.equal(tableCell(gpsRow, 'treeId'), 'Con GPS');
+    assert.equal(tableCell(gpsRow, 'scientificName'), 'Quercus ilex');
+    assert.equal(gpsRow.querySelector('[data-column="measurementType"]'), null);
+    assert.equal(tableCell(gpsRow, 'latitude'), '40,123456789');
+    assert.equal(tableCell(gpsRow, 'longitude'), '-3,987654321');
+    assert.equal(tableCell(gpsRow, 'phytosanitaryStatus'), 'Bueno');
+    assert.equal(tableCell(gpsRow, 'treeType'), 'Conífera');
+    assert.equal(tableCell(gpsRow, 'ontogeneticAge'), 'Joven');
+    assert.equal(tableCell(gpsRow, 'trunkDiameters'), 'Tronco 1: 35,5 cm; Tronco 2: 22,25 cm');
+    assert.equal(gpsRow.querySelector('[data-column="trunkIds"]'), null);
     assert.equal(document.querySelector('.trunk-diameter-input').value, '');
 
     setRequiredMeasurements();
@@ -225,11 +228,10 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.equal(customSpeciesTree.speciesScientificName, 'Especie personalizada');
     assert.equal(customSpeciesTree.treeType, 'broadleaf');
     assert.equal(customSpeciesTree.ontogeneticAge, 'adult');
-    const customSpeciesRow = [...document.querySelectorAll('#measurementTableBody tr')]
-      .find((row) => row.cells[0].textContent === 'Árbol personalizado');
-    assert.equal(customSpeciesRow.cells[1].textContent, 'Especie personalizada');
-    assert.equal(customSpeciesRow.cells[13].textContent, 'Frondosa');
-    assert.equal(customSpeciesRow.cells[14].textContent, 'Adulto');
+    const customSpeciesRow = tableRowForTree('Árbol personalizado');
+    assert.equal(tableCell(customSpeciesRow, 'scientificName'), 'Especie personalizada');
+    assert.equal(tableCell(customSpeciesRow, 'treeType'), 'Frondosa');
+    assert.equal(tableCell(customSpeciesRow, 'ontogeneticAge'), 'Adulto');
 
     document.querySelector(`[data-action="edit"][data-id="${customSpeciesTree.id}"]`).click();
     assert.equal(speciesSelect.value, 'Especie personalizada');
@@ -264,15 +266,15 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.equal(edited.latitude, 40.123456789);
     assert.equal(edited.longitude, -3.987654321);
     assert.equal(edited.notes, 'Notas editadas');
-    const editedRow = [...document.querySelectorAll('#measurementTableBody tr')]
-      .find((row) => row.cells[0].textContent.includes('Con GPS'));
-    assert.equal(editedRow.cells[1].textContent, 'Quercus ilex');
-    assert.equal(editedRow.cells[10].textContent, '40,123456789');
-    assert.equal(editedRow.cells[11].textContent, '-3,987654321');
-    assert.equal(editedRow.cells[12].textContent, 'Bueno');
-    assert.equal(editedRow.cells[13].textContent, 'Conífera');
-    assert.equal(editedRow.cells[14].textContent, 'Joven');
-    assert.equal(editedRow.cells[15].textContent, '1: 35,5 cm; 2: 22,25 cm');
+    const editedRow = tableRowForTree('Con GPS');
+    assert.equal(tableCell(editedRow, 'scientificName'), 'Quercus ilex');
+    assert.equal(tableCell(editedRow, 'latitude'), '40,123456789');
+    assert.equal(tableCell(editedRow, 'longitude'), '-3,987654321');
+    assert.equal(tableCell(editedRow, 'phytosanitaryStatus'), 'Bueno');
+    assert.equal(tableCell(editedRow, 'treeType'), 'Conífera');
+    assert.equal(tableCell(editedRow, 'ontogeneticAge'), 'Joven');
+    assert.equal(tableCell(editedRow, 'trunkDiameters'), 'Tronco 1: 35,5 cm; Tronco 2: 22,25 cm');
+    assert.equal(editedRow.querySelector('[data-column="trunkIds"]'), null);
 
     document.querySelector(`[data-action="edit"][data-id="${withGps.id}"]`).click();
     document.querySelector('.trunk-diameter-row button[data-action="remove-trunk"]').click();
@@ -343,10 +345,19 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.equal(document.querySelector('meta[name="description"]').content,
       'Measure and record trees with GPS and a clinometer, plan work, and create emergency sheets with maps and printable PDF reports; export data to Excel.');
     assert.equal(document.querySelector('#treeHeightResult').textContent, '17.70 m');
-    assert.equal(document.querySelector('#measurementTableBody tr').cells[4].textContent, 'Horizontal distance');
     assert.equal(
-      [...document.querySelectorAll('#measurementTableBody tr')]
-        .find((row) => row.cells[0].textContent === 'Árbol personalizado').cells[13].textContent,
+      [...document.querySelectorAll('#measurementTableHead [data-column]')]
+        .some((header) => [
+          'method',
+          'distance',
+          'clinometerPercent',
+          'terrainSlopePercent',
+          'observerHeight',
+        ].includes(header.dataset.column)),
+      false,
+    );
+    assert.equal(
+      tableCell(tableRowForTree('Árbol personalizado'), 'treeType'),
       'Broadleaf',
     );
     assert.equal(treeTypeSelect.options[1].textContent, 'Broadleaf');
@@ -446,17 +457,28 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
     assert.equal(manual.terrainSlopePercent, null);
     assert.equal(manual.observerHeight, null);
 
-    const manualRow = [...document.querySelectorAll('#measurementTableBody tr')]
-      .find((row) => row.cells[0].textContent.includes('Manual'));
-    assert.match(manualRow.cells[0].textContent, /Manual/);
-    assert.equal(manualRow.cells[2].textContent, 'Introducir altura conocida');
-    assert.equal(manualRow.cells[4].textContent, '—');
-    assert.equal(manualRow.cells[5].textContent, '—');
-    assert.equal(manualRow.cells[6].textContent, '—');
-    assert.equal(manualRow.cells[9].textContent, '12,50 m');
-    assert.equal(manualRow.cells[12].textContent, 'Sin evaluar');
-    assert.equal(manualRow.cells[13].textContent, 'Palmera');
-    assert.equal(manualRow.cells[14].textContent, 'Maduro');
+    const manualRow = tableRowForTree('Manual');
+    assert.equal(manualRow.querySelector('[data-column="measurementType"]'), null);
+    for (const column of [
+      'method',
+      'distance',
+      'clinometerPercent',
+      'terrainSlopePercent',
+      'observerHeight',
+      'horizontalDistance',
+      'clinometerAngle',
+      'terrainAngle',
+      'elevationDifference',
+      'speciesIfnCode',
+      'recordId',
+      'trunkIds',
+    ]) {
+      assert.equal(manualRow.querySelector(`[data-column="${column}"]`), null);
+    }
+    assert.equal(tableCell(manualRow, 'estimatedHeight'), '12,50 m');
+    assert.equal(tableCell(manualRow, 'phytosanitaryStatus'), 'Sin evaluar');
+    assert.equal(tableCell(manualRow, 'treeType'), 'Palmera');
+    assert.equal(tableCell(manualRow, 'ontogeneticAge'), 'Maduro');
 
     document.querySelector(`[data-action="edit"][data-id="${manual.id}"]`).click();
     assert.equal(document.querySelector('input[name="measurementType"][value="manual"]').checked, true);
@@ -490,8 +512,7 @@ test('el formulario guarda mediciones con y sin GPS, conserva y permite actualiz
       'senescent',
     );
     assert.equal(
-      [...document.querySelectorAll('#measurementTableBody tr')]
-        .find((row) => row.cells[0].textContent === 'Árbol personalizado').cells[14].textContent,
+      tableCell(tableRowForTree('Árbol personalizado'), 'ontogeneticAge'),
       'Senescente',
     );
   } finally {

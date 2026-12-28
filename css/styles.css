@@ -825,6 +825,7 @@ input[type='radio']:focus {
 
 .table-wrap {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 table {
@@ -845,6 +846,14 @@ th {
   background: #f7faf8;
   color: var(--primary-strong);
   font-size: 0.85rem;
+}
+
+.table-long-text {
+  min-width: 14rem;
+  max-width: 24rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  vertical-align: top;
 }
 
 tbody tr:hover {

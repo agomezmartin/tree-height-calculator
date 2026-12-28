@@ -14,6 +14,7 @@ import {
   loadDraft,
   loadEmergencySheets,
   loadWorkPlans,
+  loadWorkPlansForExport,
   saveDraft,
   saveEmergencySheet,
   saveWorkPlan,
@@ -80,6 +81,35 @@ test('operation records and drafts persist independently and support updates and
   dom.window.close();
 });
 
+test('work-plan export includes the active draft and replaces its saved version without duplication', () => {
+  const dom = new JSDOM('', { url: 'https://example.test/' });
+  const { localStorage } = dom.window;
+  const saved = saveWorkPlan(createWorkPlan({
+    id: 'plan-1',
+    tree: { inventoryMeasurementId: 'measurement-1', treeId: 'Oak' },
+  }), localStorage);
+  const editedDraft = {
+    ...saved,
+    title: 'Edited draft',
+    assessment: { health: 'reduced' },
+  };
+  saveDraft(WORK_PLAN_DRAFT_KEY, editedDraft, localStorage);
+
+  assert.deepEqual(loadWorkPlansForExport(localStorage), [editedDraft]);
+  assert.deepEqual(loadWorkPlans(localStorage), [saved]);
+
+  const newDraft = createWorkPlan({
+    tree: { inventoryMeasurementId: 'measurement-2', treeId: 'Pine' },
+    assessment: { health: 'optimal' },
+  });
+  saveDraft(WORK_PLAN_DRAFT_KEY, newDraft, localStorage);
+  assert.deepEqual(loadWorkPlansForExport(localStorage), [newDraft, saved]);
+
+  clearDraft(WORK_PLAN_DRAFT_KEY, localStorage);
+  assert.deepEqual(loadWorkPlansForExport(localStorage), [saved]);
+  dom.window.close();
+});
+
 test('all operation labels used by the modules exist in every language', async () => {
   for (const file of ['work-plan.js', 'emergency-info.js', 'operation-ui.js', 'operation-storage.js']) {
     const source = await readFile(new URL(`../js/${file}`, import.meta.url), 'utf8');
@@ -143,6 +173,8 @@ test('the forms preserve tree snapshots, allow repeated plans and generate both 
     const emergency = initializeEmergencyInfoFeature();
     const documentObject = dom.window.document;
     const planForm = documentObject.getElementById('workPlanForm');
+    planForm.querySelector('[name="date"]').value = '2026-12-27';
+    planForm.querySelector('[name="completionDate"]').value = '2026-12-27';
     planForm.querySelector('[name="inventoryMeasurementId"]').value = 'measurement-1';
     planForm.querySelector('[name="inventoryMeasurementId"]').dispatchEvent(
       new dom.window.Event('change', { bubbles: true }),
@@ -153,6 +185,17 @@ test('the forms preserve tree snapshots, allow repeated plans and generate both 
     planForm.querySelector('[name="workerName"]').value = 'Trabajadora';
     planForm.querySelector('[name="workerDni"]').value = '12345678A';
     planForm.querySelector('[name="workerSignature"]').value = 'Firma';
+    planForm.querySelector('[name="crownCondition"][value="good"]').checked = true;
+    planForm.querySelector('[name="crownObservations"]').value = 'Copa equilibrada';
+    planForm.querySelector('[name="baseTrunkCondition"][value="bad"]').checked = true;
+    planForm.querySelector('[name="baseTrunkObservations"]').value = 'Fisura visible';
+    planForm.querySelector('[name="rootsEnvironmentCondition"][value="good"]').checked = true;
+    planForm.querySelector('[name="rootsEnvironmentObservations"]').value = 'Raíces estables';
+    planForm.querySelector('[name="treeHealth"][value="optimal"]').checked = true;
+    planForm.querySelector('[name="treeStability"][value="dangerous"]').checked = true;
+    planForm.querySelector('[name="anomalies"][value="cracks"]').checked = true;
+    planForm.querySelector('[name="anomalies"][value="dryLeaves"]').checked = true;
+    planForm.querySelector('[name="generalObservations"]').value = 'Revisar tras la poda';
     planForm.querySelector('[name="finalSafe"][value="yes"]').checked = true;
     planForm.querySelector('[name="tasks"][value="pruning"]').checked = true;
     planForm.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
@@ -164,6 +207,15 @@ test('the forms preserve tree snapshots, allow repeated plans and generate both 
     assert.equal(plans[0].tree.inventoryMeasurementId, 'measurement-1');
     assert.equal(plans[0].tree.scientificName, 'Quercus ilex');
     assert.equal(plans[0].workers[0].dni, '12345678A');
+    assert.deepEqual(plans[0].assessment.conditions, {
+      crown: { condition: 'good', observations: 'Copa equilibrada' },
+      baseTrunk: { condition: 'bad', observations: 'Fisura visible' },
+      rootsEnvironment: { condition: 'good', observations: 'Raíces estables' },
+    });
+    assert.equal(plans[0].assessment.health, 'optimal');
+    assert.equal(plans[0].assessment.stability, 'dangerous');
+    assert.deepEqual(plans[0].assessment.anomalies, ['cracks', 'dryLeaves']);
+    assert.equal(plans[0].assessment.observations, 'Revisar tras la poda');
     const reportValues = [
       ...documentObject.querySelectorAll('#workPlanView .report-field dd'),
     ].map((field) => field.textContent);

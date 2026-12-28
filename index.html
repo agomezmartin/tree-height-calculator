@@ -314,24 +314,20 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>
-              <th data-i18n="table.id"></th>
-              <th data-i18n="table.scientificName"></th>
-              <th data-i18n="table.measurementType"></th>
-              <th data-i18n="table.date"></th>
-              <th data-i18n="table.method"></th>
-              <th data-i18n="table.distance"></th>
-              <th data-i18n="table.clinometer"></th>
-              <th data-i18n="table.slope"></th>
-              <th data-i18n="table.instrumentHeight"></th>
-              <th data-i18n="table.calculatedHeight"></th>
-              <th data-i18n="table.latitude"></th>
-              <th data-i18n="table.longitude"></th>
-              <th data-i18n="tree.phytosanitaryStatus"></th>
-              <th data-i18n="tree.coverType"></th>
-              <th data-i18n="tree.ontogeneticAge"></th>
-              <th data-i18n="table.dap"></th>
-              <th data-i18n="table.actions"></th>
+            <tr id="measurementTableHead">
+              <th data-column="treeId" data-i18n="table.id"></th>
+              <th data-column="scientificName" data-i18n="table.scientificName"></th>
+              <th data-column="commonName" data-i18n="export.speciesCommonName"></th>
+              <th data-column="date" data-i18n="table.date"></th>
+              <th data-column="notes" data-i18n="export.notes"></th>
+              <th data-column="estimatedHeight" data-i18n="table.calculatedHeight"></th>
+              <th data-column="latitude" data-i18n="table.latitude"></th>
+              <th data-column="longitude" data-i18n="table.longitude"></th>
+              <th data-column="phytosanitaryStatus" data-i18n="tree.phytosanitaryStatus"></th>
+              <th data-column="treeType" data-i18n="tree.coverType"></th>
+              <th data-column="ontogeneticAge" data-i18n="tree.ontogeneticAge"></th>
+              <th data-column="trunkDiameters" data-i18n="table.dap"></th>
+              <th data-column="actions" data-i18n="table.actions"></th>
             </tr>
           </thead>
           <tbody id="measurementTableBody"></tbody>

@@ -24,23 +24,23 @@ import {
   setRadioValue,
 } from './operation-ui.js';
 
-const CONDITION_CHOICES = [
+export const CONDITION_CHOICES = [
   { value: 'good', labelKey: 'plan.conditionGood' },
   { value: 'bad', labelKey: 'plan.conditionBad' },
 ];
-const HEALTH_CHOICES = [
+export const HEALTH_CHOICES = [
   { value: 'optimal', labelKey: 'plan.healthOptimal' },
   { value: 'acceptable', labelKey: 'plan.healthAcceptable' },
   { value: 'reduced', labelKey: 'plan.healthReduced' },
   { value: 'dead', labelKey: 'plan.healthDead' },
 ];
-const STABILITY_CHOICES = [
+export const STABILITY_CHOICES = [
   { value: 'optimal', labelKey: 'plan.healthOptimal' },
   { value: 'acceptable', labelKey: 'plan.healthAcceptable' },
   { value: 'reduced', labelKey: 'plan.healthReduced' },
   { value: 'dangerous', labelKey: 'plan.stabilityDangerous' },
 ];
-const ANOMALIES = [
+export const ANOMALIES = [
   ['cracks', 'plan.anomalyCracks'],
   ['cavities', 'plan.anomalyCavities'],
   ['dryLeaves', 'plan.anomalyDryLeaves'],
@@ -51,7 +51,7 @@ const ANOMALIES = [
   ['dangerousPests', 'plan.anomalyDangerousPests'],
   ['crownDecline', 'plan.anomalyCrownDecline'],
 ];
-const TASKS = [
+export const TASKS = [
   ['pruning', 'plan.taskPruning'],
   ['controlledFelling', 'plan.taskControlledFelling'],
   ['felling', 'plan.taskFelling'],
@@ -63,11 +63,11 @@ const TASKS = [
   ['groundCompaction', 'plan.taskGroundCompaction'],
   ['treeStructureDamage', 'plan.taskTreeStructureDamage'],
 ];
-const PLATFORM_REASONS = [
+export const PLATFORM_REASONS = [
   ['areaAccess', 'plan.platformAreaAccess'],
   ['groupAccess', 'plan.platformGroupAccess'],
 ];
-const RISKS = [
+export const RISKS = [
   ['vehicleTraffic', 'plan.riskVehicleTraffic'],
   ['pedestrianTraffic', 'plan.riskPedestrianTraffic'],
   ['signage', 'plan.riskSignage'],
@@ -75,13 +75,13 @@ const RISKS = [
   ['communicationDifficulty', 'plan.riskCommunicationDifficulty'],
   ['favorableWeather', 'plan.riskFavorableWeather'],
 ];
-const EQUIPMENT = [
+export const EQUIPMENT = [
   ['climbing', 'plan.equipmentClimbing'],
   ['pruning', 'plan.equipmentPruning'],
   ['chainsaws', 'plan.equipmentChainsaws'],
   ['felling', 'plan.equipmentFelling'],
 ];
-const SUPPLIES = [
+export const SUPPLIES = [
   ['water', 'plan.supplyWater'],
   ['ppe', 'plan.supplyPpe'],
   ['firstAidKit', 'plan.supplyFirstAidKit'],
@@ -89,14 +89,14 @@ const SUPPLIES = [
   ['police', 'plan.supplyPolice'],
   ['emergencyVehicle', 'plan.supplyEmergencyVehicle'],
 ];
-const MEETING_TOPICS = [
+export const MEETING_TOPICS = [
   ['workToPerform', 'plan.meetingWork'],
   ['taskDistribution', 'plan.meetingTaskDistribution'],
   ['emergencyPlan', 'plan.meetingEmergencyPlan'],
   ['communication', 'plan.meetingCommunication'],
   ['meetingPoint', 'plan.meetingPointTopic'],
 ];
-const YES_NO = [
+export const YES_NO = [
   { value: 'yes', labelKey: 'operations.yes' },
   { value: 'no', labelKey: 'operations.no' },
 ];

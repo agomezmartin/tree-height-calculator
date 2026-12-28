@@ -26,6 +26,19 @@ export function loadWorkPlans(storage = globalThis.localStorage) {
   return readCollection(WORK_PLAN_STORAGE_KEY, storage);
 }
 
+export function loadWorkPlansForExport(storage = globalThis.localStorage) {
+  const plans = loadWorkPlans(storage);
+  const draft = loadDraft(WORK_PLAN_DRAFT_KEY, storage);
+  if (!draft || typeof draft !== 'object' || Array.isArray(draft)) return plans;
+
+  const savedIndex = draft.id
+    ? plans.findIndex((plan) => plan.id === draft.id)
+    : -1;
+  if (savedIndex >= 0) plans[savedIndex] = draft;
+  else plans.unshift(draft);
+  return plans;
+}
+
 export function loadEmergencySheets(storage = globalThis.localStorage) {
   return readCollection(EMERGENCY_INFO_STORAGE_KEY, storage);
 }

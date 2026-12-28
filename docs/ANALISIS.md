@@ -158,19 +158,45 @@ El formulario contiene un desplegable opcional con las opciones Joven, Adulto, M
 
 El formulario admite un diámetro positivo por tronco, medido a 1,30 m sobre el nivel del suelo y expresado en centímetros. Se pueden añadir y quitar campos sin un máximo artificial. Los campos vacíos no representan troncos ni diámetros de cero; si todos están vacíos, se almacena `trunkDiameters: []`. Los valores se conservan como números ordenados por tronco, sin sumarlos ni calcular un diámetro equivalente. La parrilla numera cada diámetro y muestra `—` cuando no existen datos. La ausencia de la propiedad en registros antiguos también se trata como no medido.
 
+### Parrilla de inventario
+
+La tabla de inventario muestra el ID descriptivo del árbol, datos de especie (excepto el código IFN), tipo, fecha, notas, estado fitosanitario, edad, altura, coordenadas y diámetros. Los grupos de cada plan asociado contienen los datos del árbol, la evaluación, responsable, trabajadores, trabajo, riesgos, material, reunión y validación. Se agrupan por `inventoryMeasurementId`; los planes sin vínculo válido se muestran en filas adicionales. No se muestran los IDs técnicos del registro, plan, vínculo o tronco, pero se mantienen internamente y en Excel.
+
+La parrilla excluye el origen de altura (`measurementType`), `method`, `distance`, `clinometerPercent`, `terrainSlopePercent`, `observerHeight`, `speciesIfnCode`, `horizontalDistance`, `clinometerAngle`, `terrainAngle` y `terrainElevationDifference`, además de los IDs técnicos salvo `treeId`, el identificador descriptivo del árbol. Estos campos permanecen en el modelo y en el Excel.
+
+`methodDescription` no se muestra en la parrilla, pero se conserva en la columna de fórmula del Excel y en el payload JSON del registro.
+
 ### Exportación Excel
 
-ExcelJS 4.4.0, cargado mediante CDN en el navegador, genera un archivo `.xlsx` con una única hoja llamada `Mediciones`. Cada registro exportado ocupa una fila e incluye `Tipo de arbolado` y `Edad ontogénica` como columnas localizadas; los valores se traducen para su presentación y, si faltan o están vacíos, sus celdas quedan vacías. Las columnas de atributos conservan su traducción, y se añaden columnas de diámetro dinámicas `Tronco 1 (diámetro en cm)`, `Tronco 2 (diámetro en cm)`, etc. según el mayor número de posiciones de tronco presente. Estas columnas se colocan antes de latitud y longitud. Los diámetros se exportan como valores numéricos; los que faltan y las posiciones no existentes quedan vacíos, no como cero.
+ExcelJS 4.4.0, cargado mediante CDN en el navegador, genera un archivo `.xlsx` con una única hoja `Mediciones` para importarla como tabla en QGIS. Conserva las columnas de inventario y exporta los once campos que se omiten en la parrilla, además de los identificadores técnicos. Se mantienen columnas de diámetro dinámicas para cada posición de tronco presente, antes de latitud y longitud; sus encabezados se traducen con el idioma activo. Los diámetros se exportan como valores numéricos; los que faltan quedan vacíos, no como cero.
+
+Cada plan asociado se exporta como un grupo dinámico localizado (`Evaluación 1`, `Evaluación 2`, etc.) en la misma fila de medición. El grupo incluye IDs y árbol asociado, `plan.assessment`, responsable, trabajadores, `plan.work`, chequeos y recursos de equipo, reunión, validación final y marcas de tiempo. Las listas se serializan en JSON para conservar sus valores y orden, y las anomalías se mantienen además como columnas booleanas. Se añade una columna JSON con cada objeto íntegro de medición y plan; la prueba vuelve a abrir el `.xlsx` y compara los JSON parseados con los objetos originales, incluidos campos opcionales, identificadores y valores `null`. Esto también conserva propiedades adicionales que el aplanado no conozca.
+
+El modelo guarda una instantánea `plan.tree` junto con el resto del plan. La exportación asocia registros exclusivamente por `inventoryMeasurementId`, nunca por nombre. Si una medición tiene varios planes, conserva una sola fila de inventario y crea un grupo independiente por plan; un plan sin vínculo válido se conserva en una fila con los campos de inventario vacíos. Las fichas independientes de información de emergencia se mantienen fuera del libro de inventario y de su parrilla.
+
+#### Causa raíz de la omisión de campos
+
+La parrilla y Excel mantenían mapeos manuales independientes: la parrilla incluía campos técnicos y varios IDs, y omitía otros campos de los planes; Excel aplanaba mediciones y `plan.assessment`, pero no las secciones de responsable, trabajadores, trabajo, material, reunión o validación. Por tanto, la descarga funcionaba aunque la proyección no representase todos los objetos almacenados. No se detectó una pérdida en `localStorage` ni en la recuperación del borrador; `loadWorkPlansForExport` ya combina el borrador activo con los planes guardados.
+
+La corrección separa los criterios de presentación: la parrilla mantiene las propiedades e IDs en el modelo, pero no crea celdas para los diez campos técnicos, el origen de altura ni los identificadores internos; Excel conserva sus columnas detalladas y añade una serialización íntegra de cada medición y plan. La relación se mantiene por el ID interno de la medición.
+
+#### Causa raíz de la omisión de evaluaciones
+
+El formulario captura y serializa los campos de evaluación en `treeWorkPlanDraft` en cada evento `input` o `change`, pero el manejador de exportación solo leía la colección persistida `treeWorkPlans`. Por tanto, un borrador activo (incluidos cambios aún no confirmados en un plan existente) no llegaba a `js/excel.js`, aunque sus valores siguieran visibles y almacenados localmente. La corrección centraliza la recuperación en `loadWorkPlansForExport`: combina los planes persistidos con el borrador actual; si comparten ID, usa la versión del borrador sin duplicar ni sobrescribir el almacenamiento principal. Los borradores nuevos se incluyen además de los registros guardados.
+
+La auditoría verificó que los selectores de `readForm` coinciden con los nombres generados por `buildForm` y que las propiedades `tree`, `assessment.conditions`, `assessment.health`, `assessment.stability`, `assessment.anomalies` y `assessment.observations` se recuperan con las mismas claves que consume `js/excel.js`. Se añadió una prueba de integración que crea datos mediante el formulario real, recupera el borrador, exporta y vuelve a abrir el `.xlsx` para comprobar los encabezados y valores de sus celdas.
 
 La hoja oculta las líneas de cuadrícula. Se añade una tabla estructurada nativa llamada `TablaMedicionesArbolado`, con encabezado, filtros en cada columna y el estilo `TableStyleLight11` (Olive Green, Table Style Light 11). Los nombres de encabezado vacíos se sustituyen por `Columna N` y los duplicados reciben un sufijo numérico para cumplir el requisito de unicidad sin perder el contenido de ninguna columna. Todas las celdas de la tabla activan `wrapText`. El ancho se calcula para mostrar el encabezado en una línea con dos caracteres de margen y un mínimo de 12 caracteres; los datos pueden ampliar la columna hasta 60 caracteres, mientras que los encabezados más largos prevalecen sobre ese máximo para no cortarse.
 
 Los valores de `trunkDiameters` se corresponden por posición con los IDs persistentes en `trunkIds`. La posición en Excel determina qué columna `Tronco N` ocupa un diámetro, pero no reemplaza el ID del tronco en el modelo. Los registros antiguos sin datos de tronco se exportan sin error ni columnas con mediciones inventadas.
 
+La columna de fórmula conserva `methodDescription` cuando el registro la incluye; para datos antiguos sin esa propiedad, se deriva una etiqueta localizada del método conocido. Las pruebas comprueban que el texto almacenado llega intacto a la celda del `.xlsx`.
+
 Las coordenadas se exportan en grados decimales sin redondeo adicional. La Geolocation API del navegador proporciona coordenadas geográficas WGS 84, pero el modelo no almacena CRS y la aplicación no puede garantizar el datum de coordenadas introducidas manualmente.
 
 ### Testing
 
-Las pruebas se ejecutan con `npm test` (`node --test`) y cubren la validación de diámetros, la edición y visualización del formulario, la persistencia, la hoja única de exportación, las columnas dinámicas y la posición de las columnas de tronco antes de las coordenadas. Las pruebas del Excel escriben y vuelven a abrir el `.xlsx` con ExcelJS para inspeccionar las propiedades generadas y verificar la tabla estructurada.
+Las pruebas se ejecutan con `npm test` (`node --test`) y cubren la validación de diámetros, edición y visualización del formulario, los once campos ocultos y la ocultación de IDs técnicos en la parrilla, persistencia, hojas de exportación y columnas dinámicas. El test integral genera y vuelve a abrir el `.xlsx` con ExcelJS, compara los payloads JSON con los objetos originales de varios árboles y verifica que los campos técnicos, los IDs, las evaluaciones y los datos completos del plan permanecen intactos.
 
 ## 9. Ambigüedades resueltas
 
